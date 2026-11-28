@@ -12,7 +12,11 @@ import org.skysongdev.skysongstats.api.CharacterId;
 import org.skysongdev.skysongstats.api.event.ProfileDeleteEvent;
 import org.skysongdev.skysongstats.api.event.ProfileUpdateEvent;
 import org.skysongdev.skysongwardrobe.SkysongWardrobe;
+import org.skysongdev.skysongwardrobe.api.event.ProfileSkinChangeEvent;
+import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinEditor;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
+import org.skysongdev.skysongwardrobe.scheduling.ImmediateTaskRunner;
 import org.skysongdev.skysongwardrobe.baseskin.CharacterKey;
 import org.skysongdev.skysongwardrobe.baseskin.ProfileBaseSkin;
 import org.skysongdev.skysongwardrobe.baseskin.YamlBaseSkinStore;
@@ -47,7 +51,9 @@ class ProfileListenersTest {
         plugin = MockBukkit.load(SkysongWardrobe.class);
         player = server.addPlayer();
         baseSkins = new BaseSkinRepository(new YamlBaseSkinStore(folder, Logger.getAnonymousLogger()), AsyncWriter.direct());
-        assertTrue(SkysongStatsHook.followProfiles(plugin, rendered::add, baseSkins));
+        BaseSkinEditor editor = new BaseSkinEditor(baseSkins, () -> ActiveCharacters.PERSONAL, server,
+                new ImmediateTaskRunner(), rendered::add);
+        assertTrue(SkysongStatsHook.followProfiles(plugin, rendered::add, editor));
     }
 
     @AfterEach
@@ -75,5 +81,14 @@ class ProfileListenersTest {
         assertEquals(Optional.empty(), baseSkins.find(mage));
         assertEquals(Optional.of(SKIN), baseSkins.find(rogue));
         assertEquals(List.of(), rendered);
+        server.getPluginManager().assertEventFired(ProfileSkinChangeEvent.class,
+                event -> event.getProfile().equals("Mage") && event.isCleared());
+    }
+
+    @Test
+    void deletingAProfileWithoutABaseSkinChangesNothing() {
+        server.getPluginManager().callEvent(new ProfileDeleteEvent(player, new CharacterId(player.getUniqueId(), "Mage")));
+
+        server.getPluginManager().assertEventNotFired(ProfileSkinChangeEvent.class);
     }
 }

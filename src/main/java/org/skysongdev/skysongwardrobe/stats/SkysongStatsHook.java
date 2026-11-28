@@ -5,7 +5,7 @@ import org.bukkit.plugin.Plugin;
 import org.skysongdev.skysongstats.api.ItemSources;
 import org.skysongdev.skysongstats.api.SkysongStatsApi;
 import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
-import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinEditor;
 import org.skysongdev.skysongwardrobe.config.PluginConfiguration;
 import org.skysongdev.skysongwardrobe.wardrobe.WardrobeRepository;
 
@@ -38,7 +38,7 @@ public final class SkysongStatsHook {
      * Returns false when the installed SkysongStats is older than API 1.6.0 and can't tell about
      * deletes; switches are followed either way.
      */
-    public static boolean followProfiles(Plugin plugin, Consumer<Player> render, BaseSkinRepository baseSkins) {
+    public static boolean followProfiles(Plugin plugin, Consumer<Player> render, BaseSkinEditor baseSkins) {
         plugin.getServer().getPluginManager().registerEvents(new ProfileSwitchListener(render), plugin);
         try {
             plugin.getServer().getPluginManager().registerEvents(

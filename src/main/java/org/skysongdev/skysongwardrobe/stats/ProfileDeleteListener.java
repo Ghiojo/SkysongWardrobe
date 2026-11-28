@@ -5,7 +5,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.skysongdev.skysongstats.api.CharacterId;
 import org.skysongdev.skysongstats.api.event.ProfileDeleteEvent;
-import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinEditor;
 import org.skysongdev.skysongwardrobe.baseskin.CharacterKey;
 
 import java.util.logging.Level;
@@ -16,10 +16,10 @@ import java.util.logging.Logger;
  * a SkysongStats older than API 1.6.0, which has no {@link ProfileDeleteEvent}, only loses this.
  */
 public final class ProfileDeleteListener implements Listener {
-    private final BaseSkinRepository baseSkins;
+    private final BaseSkinEditor baseSkins;
     private final Logger logger;
 
-    public ProfileDeleteListener(BaseSkinRepository baseSkins, Logger logger) {
+    public ProfileDeleteListener(BaseSkinEditor baseSkins, Logger logger) {
         this.baseSkins = baseSkins;
         this.logger = logger;
     }
@@ -28,6 +28,9 @@ public final class ProfileDeleteListener implements Listener {
     public void onDelete(ProfileDeleteEvent event) {
         CharacterId deleted = event.getCharacter();
         CharacterKey character = new CharacterKey(deleted.player(), deleted.profile());
+        if (baseSkins.find(character).isEmpty()) {
+            return;
+        }
         baseSkins.clear(character).exceptionally(failed -> {
             logger.log(Level.WARNING, "Could not delete the base skin of deleted profile " + character, failed);
             return null;

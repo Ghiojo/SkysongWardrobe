@@ -20,7 +20,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -28,23 +27,25 @@ import java.util.logging.Logger;
 /**
  * Setting, clearing and showing a character's base skin, for {@code /sw skin}. A player asking
  * agrees first; then the image is downloaded off the main thread with the same checks as gallery
- * uploads and saved. A change to the character the player is playing renders them at once; any
- * other character renders when they switch to it. Every outcome is a message from messages.yml.
+ * uploads and saved through the {@link BaseSkinEditor}. Every outcome is a message from messages.yml.
  */
 public final class BaseSkinChanger {
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd").withZone(ZoneOffset.UTC);
 
     /** What the changer works with besides the base skins. */
     public record Parts(Supplier<ActiveCharacters> characters, Supplier<SkinSource> source, ConfirmationPrompt prompt,
-                        TaskRunner tasks, Clock clock, Consumer<Player> render, Logger logger) {
+                        TaskRunner tasks, Clock clock, Logger logger) {
     }
 
     private final BaseSkinRepository baseSkins;
+    private final BaseSkinEditor editor;
     private final PluginConfiguration configuration;
     private final Parts parts;
 
-    public BaseSkinChanger(BaseSkinRepository baseSkins, PluginConfiguration configuration, Parts parts) {
+    public BaseSkinChanger(BaseSkinRepository baseSkins, BaseSkinEditor editor, PluginConfiguration configuration,
+                           Parts parts) {
         this.baseSkins = baseSkins;
+        this.editor = editor;
         this.configuration = configuration;
         this.parts = parts;
     }
@@ -80,7 +81,7 @@ public final class BaseSkinChanger {
             send(asker, "skin.nothing-to-clear", placeholders);
             return;
         }
-        saved(asker, target, character, baseSkins.clear(character), "skin.cleared", placeholders);
+        saved(asker, character, editor.clear(character), "skin.cleared", placeholders);
     }
 
     /** Tells the asker what the character wears under its outfit. */
@@ -109,14 +110,13 @@ public final class BaseSkinChanger {
             }
             ProfileBaseSkin skin = new ProfileBaseSkin(((DownloadResult.Success) result).png(), arms,
                     parts.clock().instant());
-            parts.tasks().sync(() -> saved(asker, target, character, baseSkins.set(character, skin), "skin.set",
-                    placeholders));
+            parts.tasks().sync(() -> saved(asker, character, editor.set(character, skin), "skin.set", placeholders));
         });
     }
 
-    /** Main thread. Tells the asker how the save went, and renders the target if they play that character. */
-    private void saved(CommandSender asker, Player target, CharacterKey character, CompletableFuture<Void> save,
-                       String doneKey, Map<String, String> placeholders) {
+    /** Main thread. Tells the asker how the save went; the editor renders the target. */
+    private void saved(CommandSender asker, CharacterKey character, CompletableFuture<Void> save, String doneKey,
+                       Map<String, String> placeholders) {
         save.whenComplete((ignored, failed) -> parts.tasks().sync(() -> {
             if (failed != null) {
                 parts.logger().log(Level.WARNING, "Could not save the base skin of " + character, failed);
@@ -124,9 +124,6 @@ public final class BaseSkinChanger {
                 return;
             }
             send(asker, doneKey, placeholders);
-            if (target.isOnline() && active(target).equals(character)) {
-                parts.render().accept(target);
-            }
         }));
     }
 
