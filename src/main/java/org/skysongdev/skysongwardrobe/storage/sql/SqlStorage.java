@@ -1,5 +1,6 @@
 package org.skysongdev.skysongwardrobe.storage.sql;
 
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinStore;
 import org.skysongdev.skysongwardrobe.mannequin.MannequinStore;
 import org.skysongdev.skysongwardrobe.mannequin.YamlMannequinStore;
 import org.skysongdev.skysongwardrobe.npc.NpcRecordStore;
@@ -8,6 +9,7 @@ import org.skysongdev.skysongwardrobe.npc.YamlRemovedNpcStore;
 import org.skysongdev.skysongwardrobe.render.TextureCache;
 import org.skysongdev.skysongwardrobe.storage.StorageBackend;
 import org.skysongdev.skysongwardrobe.storage.YamlStorage;
+import org.skysongdev.skysongwardrobe.storage.importing.BaseSkinImporter;
 import org.skysongdev.skysongwardrobe.storage.importing.DatasetImporter;
 import org.skysongdev.skysongwardrobe.storage.importing.MannequinImporter;
 import org.skysongdev.skysongwardrobe.storage.importing.NpcRecordImporter;
@@ -67,6 +69,11 @@ public final class SqlStorage implements StorageBackend {
     }
 
     @Override
+    public BaseSkinStore baseSkins() {
+        return new SqlBaseSkinStore(database);
+    }
+
+    @Override
     public List<DatasetImporter> importers(Path dataFolder) {
         return List.of(
                 new TextureImporter(dataFolder.resolve(YamlStorage.TEXTURE_FILE), textures),
@@ -78,7 +85,8 @@ public final class SqlStorage implements StorageBackend {
                 new NpcRecordImporter(YamlStorage.npcFolder(dataFolder), npcRecords(), logger),
                 wardrobeImporter(WardrobeKind.REMOVED_NPC, dataFolder),
                 new RemovedNpcImporter(new YamlRemovedNpcStore(
-                        YamlStorage.wardrobeFolder(dataFolder, WardrobeKind.REMOVED_NPC), logger), removedNpcs()));
+                        YamlStorage.wardrobeFolder(dataFolder, WardrobeKind.REMOVED_NPC), logger), removedNpcs()),
+                new BaseSkinImporter(YamlStorage.baseSkinFolder(dataFolder), baseSkins(), logger));
     }
 
     private DatasetImporter wardrobeImporter(WardrobeKind kind, Path dataFolder) {
