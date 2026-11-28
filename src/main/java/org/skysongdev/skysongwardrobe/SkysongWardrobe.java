@@ -132,6 +132,7 @@ public class SkysongWardrobe extends JavaPlugin {
     private StorageBackend storage;
     private AsyncWriter storageWriter;
     private BaseSkinRepository baseSkins;
+    private SkinRenderer skinRenderer;
     // Personal characters until the SkysongStats hook, if any, replaces it.
     private volatile ActiveCharacters activeCharacters = ActiveCharacters.PERSONAL;
     private NpcWardrobes npcWardrobes;
@@ -302,6 +303,10 @@ public class SkysongWardrobe extends JavaPlugin {
         }
         try {
             activeCharacters = SkysongStatsHook.activeCharacters();
+            if (!SkysongStatsHook.followProfiles(this, skinRenderer::render, baseSkins)) {
+                getLogger().warning("This SkysongStats is older than API 1.6.0, so the base skins of deleted profiles"
+                        + " are kept.");
+            }
             getLogger().info("Base skins now follow each player's SkysongStats profile.");
         } catch (RuntimeException | LinkageError failed) {
             getLogger().log(Level.WARNING, "Could not read SkysongStats profiles; base skins are per player.", failed);
@@ -337,7 +342,7 @@ public class SkysongWardrobe extends JavaPlugin {
         baseSkins = new BaseSkinRepository(storage.baseSkins(), storageWriter);
         getServer().getPluginManager().registerEvents(new BaseSkinSessionListener(baseSkins, getLogger()), this);
         CharacterBaseSkins characters = new CharacterBaseSkins(() -> activeCharacters, baseSkins, getLogger());
-        SkinRenderer renderer = new SkinRenderer(wardrobes, configuration, bases, characters,
+        SkinRenderer renderer = skinRenderer = new SkinRenderer(wardrobes, configuration, bases, characters,
                 new SkinRenderer.Parts(outfits, applier, tasks, getServer(), getLogger()));
         getServer().getPluginManager().registerEvents(new RenderTrigger(renderer, bases, applier), this);
         getServer().getScheduler().runTaskTimerAsynchronously(this, renderQueue::runNext, QUEUE_PERIOD_TICKS, QUEUE_PERIOD_TICKS);
