@@ -8,6 +8,10 @@ import org.skysongdev.skysongwardrobe.apiimpl.NpcHooks;
 import org.skysongdev.skysongwardrobe.apiimpl.RenderEvents;
 import org.skysongdev.skysongwardrobe.apiimpl.SkysongWardrobeApiImpl;
 import org.skysongdev.skysongwardrobe.citizens.CitizensHook;
+import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinSessionListener;
+import org.skysongdev.skysongwardrobe.baseskin.CharacterBaseSkins;
 import org.skysongdev.skysongwardrobe.commands.ApplyCommand;
 import org.skysongdev.skysongwardrobe.commands.DeleteCommand;
 import org.skysongdev.skysongwardrobe.commands.EditCommand;
@@ -127,6 +131,9 @@ public class SkysongWardrobe extends JavaPlugin {
     private TextureCache textureCache;
     private StorageBackend storage;
     private AsyncWriter storageWriter;
+    private BaseSkinRepository baseSkins;
+    // Personal characters until the SkysongStats hook, if any, replaces it.
+    private volatile ActiveCharacters activeCharacters = ActiveCharacters.PERSONAL;
     private NpcWardrobes npcWardrobes;
     private WardrobeOpener wardrobeOpener;
     private MannequinOpener mannequinOpener;
@@ -293,6 +300,12 @@ public class SkysongWardrobe extends JavaPlugin {
         } catch (RuntimeException | LinkageError failed) {
             getLogger().log(Level.WARNING, "Could not hook into SkysongStats; worn items won't count towards stats.", failed);
         }
+        try {
+            activeCharacters = SkysongStatsHook.activeCharacters();
+            getLogger().info("Base skins now follow each player's SkysongStats profile.");
+        } catch (RuntimeException | LinkageError failed) {
+            getLogger().log(Level.WARNING, "Could not read SkysongStats profiles; base skins are per player.", failed);
+        }
     }
 
     /**
@@ -321,8 +334,11 @@ public class SkysongWardrobe extends JavaPlugin {
         OutfitRenderer outfits = new OutfitRenderer(itemTags,
                 new LayerResolver(galleries, () -> configuration.settings().verbose(), getLogger()),
                 cache, renderQueue, () -> configuration.settings().hasMineSkinApiKey());
-        SkinRenderer renderer = new SkinRenderer(wardrobes, configuration, bases, outfits, applier, tasks,
-                getServer(), getLogger());
+        baseSkins = new BaseSkinRepository(storage.baseSkins(), storageWriter);
+        getServer().getPluginManager().registerEvents(new BaseSkinSessionListener(baseSkins, getLogger()), this);
+        CharacterBaseSkins characters = new CharacterBaseSkins(() -> activeCharacters, baseSkins, getLogger());
+        SkinRenderer renderer = new SkinRenderer(wardrobes, configuration, bases, characters,
+                new SkinRenderer.Parts(outfits, applier, tasks, getServer(), getLogger()));
         getServer().getPluginManager().registerEvents(new RenderTrigger(renderer, bases), this);
         getServer().getScheduler().runTaskTimerAsynchronously(this, renderQueue::runNext, QUEUE_PERIOD_TICKS, QUEUE_PERIOD_TICKS);
         return outfits;
@@ -372,6 +388,11 @@ public class SkysongWardrobe extends JavaPlugin {
     /** One loaded wardrobe per player. */
     public WardrobeRepository wardrobes() {
         return wardrobes;
+    }
+
+    /** The base skins of every loaded player's characters. */
+    public BaseSkinRepository baseSkins() {
+        return baseSkins;
     }
 
     /** The skins waiting for MineSkin. */
