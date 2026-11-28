@@ -318,7 +318,7 @@ public class SkysongWardrobe extends JavaPlugin {
         textureCache = cache;
         BaseSkins bases = new BaseSkins(cache, new HttpImageFetcher(BASE_SKIN_TIMEOUT),
                 () -> configuration.settings().verbose(), getLogger());
-        SkinApplier applier = new SkinApplier(getServer(), tasks);
+        SkinApplier applier = new SkinApplier(getServer(), tasks, cache);
         mannequinBodies = new PaperMannequinBodies(getServer());
         MannequinSkinApplier mannequinApplier = new MannequinSkinApplier(mannequinBodies, tasks);
         getServer().getPluginManager().registerEvents(mannequinApplier, this);
@@ -339,7 +339,7 @@ public class SkysongWardrobe extends JavaPlugin {
         CharacterBaseSkins characters = new CharacterBaseSkins(() -> activeCharacters, baseSkins, getLogger());
         SkinRenderer renderer = new SkinRenderer(wardrobes, configuration, bases, characters,
                 new SkinRenderer.Parts(outfits, applier, tasks, getServer(), getLogger()));
-        getServer().getPluginManager().registerEvents(new RenderTrigger(renderer, bases), this);
+        getServer().getPluginManager().registerEvents(new RenderTrigger(renderer, bases, applier), this);
         getServer().getScheduler().runTaskTimerAsynchronously(this, renderQueue::runNext, QUEUE_PERIOD_TICKS, QUEUE_PERIOD_TICKS);
         return outfits;
     }

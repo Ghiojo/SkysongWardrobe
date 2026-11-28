@@ -64,6 +64,7 @@ class SkinRendererTest {
     private SkinRenderer renderer;
     private MainThreadItemTags tags;
     private BaseSkinRepository characters;
+    private SkinApplier applier;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -77,7 +78,7 @@ class SkinRendererTest {
         cache = YamlTextureCache.load(folder.resolve("texture-cache.yml"));
         TrackingTaskRunner tasks = new TrackingTaskRunner();
         tags = new MainThreadItemTags(tasks, new FakeItemTags());
-        SkinApplier applier = new SkinApplier(server, tasks);
+        applier = new SkinApplier(server, tasks, cache);
         queue = RenderQueue.load(folder.resolve("render-queue.yml"), (skin, arms) -> new SignResult.Signed(SIGNED), cache,
                 () -> Duration.ZERO, Clock.systemUTC(), applier, Logger.getLogger("test"));
         BaseSkins bases = new BaseSkins(cache, uri -> Optional.of(solid(Color.BLUE)), () -> false, Logger.getLogger("test"));
@@ -228,6 +229,44 @@ class SkinRendererTest {
         } catch (IOException impossible) {
             throw new IllegalStateException(impossible);
         }
+    }
+
+    @Test
+    void aLookSignedAfterTheProfileChangedIsNotApplied() throws IOException {
+        renderer.render(player);
+        RenderJob stale = queue.waiting().getFirst();
+        characters.set(CharacterKey.personal(player.getUniqueId()), baseSkin(Color.GREEN, ArmModel.SLIM));
+        cache.put(hashOver(Color.GREEN), new SignedTexture("mage", "mage-sig"));
+
+        renderer.render(player);
+        cache.put(stale.hash(), SIGNED);
+        applier.signed(player.getUniqueId(), WearerKind.PLAYER, SIGNED);
+
+        assertEquals(Optional.of(new SignedTexture("mage", "mage-sig")), PlayerSkins.current(player));
+    }
+
+    @Test
+    void anOlderQueuedLookIsNotAppliedOverANewerQueuedOne() {
+        renderer.render(player);
+        characters.set(CharacterKey.personal(player.getUniqueId()), baseSkin(Color.GREEN, ArmModel.SLIM));
+        renderer.render(player);
+        String newest = queue.waiting().getFirst().hash();
+
+        applier.signed(player.getUniqueId(), WearerKind.PLAYER, SIGNED);
+        assertEquals(Optional.of(MOJANG), PlayerSkins.current(player));
+
+        queue.runNext();
+        assertEquals(newest, hashOver(Color.GREEN));
+        assertEquals(Optional.of(SIGNED), PlayerSkins.current(player));
+    }
+
+    @Test
+    void aJobLeftFromBeforeARestartIsNotApplied() {
+        queue.submit(RenderJob.of(player.getUniqueId(), solid(Color.CYAN), ArmModel.CLASSIC));
+
+        queue.runNext();
+
+        assertEquals(Optional.of(MOJANG), PlayerSkins.current(player));
     }
 
     @Test
