@@ -81,6 +81,16 @@ class RenderEventsTest {
     }
 
     @Test
+    void baseSkinsSignedOnTheirOwnAreNotOutfits() {
+        events.signed(WEARER, WearerKind.BASE_SKIN, new SignedTexture("value", "signature"));
+        events.failed(WEARER, WearerKind.BASE_SKIN, "rate limited");
+        tick();
+        tick();
+
+        assertTrue(fired.isEmpty());
+    }
+
+    @Test
     void aFailedSigningIsAnnouncedWithItsReason() {
         events.failed(WEARER, WearerKind.MANNEQUIN, "rate limited");
         tick();
