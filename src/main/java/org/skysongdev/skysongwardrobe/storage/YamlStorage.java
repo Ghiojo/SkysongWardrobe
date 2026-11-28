@@ -1,5 +1,7 @@
 package org.skysongdev.skysongwardrobe.storage;
 
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinStore;
+import org.skysongdev.skysongwardrobe.baseskin.YamlBaseSkinStore;
 import org.skysongdev.skysongwardrobe.mannequin.MannequinStore;
 import org.skysongdev.skysongwardrobe.mannequin.YamlMannequinStore;
 import org.skysongdev.skysongwardrobe.npc.NpcRecordStore;
@@ -65,6 +67,16 @@ public final class YamlStorage implements StorageBackend {
     @Override
     public RemovedNpcStore removedNpcs() {
         return new YamlRemovedNpcStore(wardrobeFolder(dataFolder, WardrobeKind.REMOVED_NPC), logger);
+    }
+
+    @Override
+    public BaseSkinStore baseSkins() {
+        return new YamlBaseSkinStore(baseSkinFolder(dataFolder), logger);
+    }
+
+    /** The folder the {@code <uuid>.yml} base skin files are in. */
+    public static Path baseSkinFolder(Path dataFolder) {
+        return dataFolder.resolve("base-skins");
     }
 
     public static Path npcFolder(Path dataFolder) {

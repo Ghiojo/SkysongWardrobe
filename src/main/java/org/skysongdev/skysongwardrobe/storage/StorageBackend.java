@@ -1,5 +1,6 @@
 package org.skysongdev.skysongwardrobe.storage;
 
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinStore;
 import org.skysongdev.skysongwardrobe.mannequin.MannequinStore;
 import org.skysongdev.skysongwardrobe.npc.NpcRecordStore;
 import org.skysongdev.skysongwardrobe.npc.RemovedNpcStore;
@@ -32,6 +33,9 @@ public interface StorageBackend extends AutoCloseable {
 
     /** Who each removed NPC in the archive was; their items are the {@code REMOVED_NPC} wardrobes. */
     RemovedNpcStore removedNpcs();
+
+    /** The base skins of players' characters. */
+    BaseSkinStore baseSkins();
 
     /**
      * What {@code /sw storage import} copies from the YAML files in {@code dataFolder} into this
