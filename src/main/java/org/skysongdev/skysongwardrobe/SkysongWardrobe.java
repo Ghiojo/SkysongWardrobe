@@ -13,6 +13,7 @@ import org.skysongdev.skysongwardrobe.baseskin.BaseSkinChanger;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinEditor;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinSessionListener;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinTextures;
 import org.skysongdev.skysongwardrobe.baseskin.CharacterBaseSkins;
 import org.skysongdev.skysongwardrobe.commands.ApplyCommand;
 import org.skysongdev.skysongwardrobe.commands.BaseSkinCommand;
@@ -136,6 +137,7 @@ public class SkysongWardrobe extends JavaPlugin {
     private AsyncWriter storageWriter;
     private BaseSkinRepository baseSkins;
     private BaseSkinEditor baseSkinEditor;
+    private BaseSkinTextures baseSkinTextures;
     private SkinRenderer skinRenderer;
     // Personal characters until the SkysongStats hook, if any, replaces it.
     private volatile ActiveCharacters activeCharacters = ActiveCharacters.PERSONAL;
@@ -204,7 +206,7 @@ public class SkysongWardrobe extends JavaPlugin {
                 new UnapplyCommand(itemTags, configuration)));
         baseSkins = new BaseSkinRepository(storage.baseSkins(), storageWriter);
         baseSkinEditor = new BaseSkinEditor(baseSkins, () -> activeCharacters, getServer(), new BukkitTaskRunner(this),
-                player -> skinRenderer.render(player));
+                player -> skinRenderer.render(player), () -> Optional.ofNullable(baseSkinTextures));
         subCommands.add(new BaseSkinCommand(new BaseSkinChanger(baseSkins, baseSkinEditor, configuration,
                 new BaseSkinChanger.Parts(() -> activeCharacters, () -> downloader(configuration.settings(), getLogger()),
                         new DialogConfirmationPrompt(), new BukkitTaskRunner(this), Clock.systemUTC(), getLogger())),
@@ -238,7 +240,7 @@ public class SkysongWardrobe extends JavaPlugin {
         outfits.observe(renderEvents);
         api = new SkysongWardrobeApiImpl(new SkysongWardrobeApiImpl.Parts(wardrobeOpener, mannequinOpener,
                 new WardrobeEditor(wardrobeKinds, itemTags, configuration, getServer(), getLogger()), configuration,
-                mannequins, new SkysongWardrobeApiImpl.BaseSkins(baseSkinEditor, () -> activeCharacters,
+                mannequins, new SkysongWardrobeApiImpl.BaseSkins(baseSkinEditor, baseSkinTextures, () -> activeCharacters,
                 Clock.systemUTC(), getLogger())), () -> Optional.ofNullable(npcHooks), getServer());
         getServer().getPluginManager().registerEvents(api.npcRules(), this);
         api.register(getServer().getServicesManager(), this);
@@ -351,7 +353,11 @@ public class SkysongWardrobe extends JavaPlugin {
         OutfitRenderer outfits = new OutfitRenderer(itemTags,
                 new LayerResolver(galleries, () -> configuration.settings().verbose(), getLogger()),
                 cache, renderQueue, () -> configuration.settings().hasMineSkinApiKey());
-        getServer().getPluginManager().registerEvents(new BaseSkinSessionListener(baseSkins, getLogger()), this);
+        baseSkinTextures = new BaseSkinTextures(renderQueue, cache, () -> configuration.settings().hasMineSkinApiKey(),
+                tasks, getLogger());
+        renderRouter.route(WearerKind.BASE_SKIN, baseSkinTextures);
+        getServer().getPluginManager().registerEvents(new BaseSkinSessionListener(baseSkins, baseSkinTextures,
+                getLogger()), this);
         CharacterBaseSkins characters = new CharacterBaseSkins(() -> activeCharacters, baseSkins, getLogger());
         SkinRenderer renderer = skinRenderer = new SkinRenderer(wardrobes, configuration, bases, characters,
                 new SkinRenderer.Parts(outfits, applier, tasks, getServer(), getLogger()));

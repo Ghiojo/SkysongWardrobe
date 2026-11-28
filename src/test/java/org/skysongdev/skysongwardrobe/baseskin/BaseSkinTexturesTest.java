@@ -95,6 +95,21 @@ class BaseSkinTexturesTest {
     }
 
     @Test
+    void observersHearEachNewlySignedBaseSkinOnce() throws IOException {
+        List<String> heard = new ArrayList<>();
+        textures.observe((character, texture) -> heard.add(character.profile() + " " + texture.value()));
+        ProfileBaseSkin mage = skin(1);
+        textures.sign(MAGE, mage);
+        textures.sign(MAGE, mage);
+        answers.add(new SignResult.Signed(SIGNED));
+
+        queue.runNext();
+        textures.sign(MAGE, mage);
+
+        assertEquals(List.of("Mage value"), heard);
+    }
+
+    @Test
     void aSkinAlreadyInTheCacheNeedsNoUpload() throws IOException {
         ProfileBaseSkin mage = skin(1);
         cache.put(hash(mage), SIGNED);

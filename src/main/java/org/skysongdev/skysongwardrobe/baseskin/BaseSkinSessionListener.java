@@ -12,14 +12,17 @@ import java.util.logging.Logger;
 
 /**
  * Reads a player's base skins while they log in, on Paper's login thread, so the join render
- * finds them loaded; forgets them when the player leaves.
+ * finds them loaded, and the signed textures they already have, so player heads can show them at
+ * once; forgets the base skins when the player leaves.
  */
 public final class BaseSkinSessionListener implements Listener {
     private final BaseSkinRepository baseSkins;
+    private final BaseSkinTextures textures;
     private final Logger logger;
 
-    public BaseSkinSessionListener(BaseSkinRepository baseSkins, Logger logger) {
+    public BaseSkinSessionListener(BaseSkinRepository baseSkins, BaseSkinTextures textures, Logger logger) {
         this.baseSkins = baseSkins;
+        this.textures = textures;
         this.logger = logger;
     }
 
@@ -30,7 +33,7 @@ public final class BaseSkinSessionListener implements Listener {
             return;
         }
         try {
-            baseSkins.load(event.getUniqueId());
+            baseSkins.load(event.getUniqueId()).values().forEach(textures::warm);
         } catch (StorageException failed) {
             logger.log(Level.SEVERE, "Could not read the base skins of " + event.getName() + " at login.", failed);
         }

@@ -19,9 +19,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 class BaseSkinEditorTest {
     private static final ProfileBaseSkin SKIN = new ProfileBaseSkin(new byte[]{1}, ArmModel.CLASSIC, Instant.EPOCH);
@@ -35,6 +39,7 @@ class BaseSkinEditorTest {
     private BaseSkinRepository baseSkins;
     private BaseSkinEditor editor;
     private final List<Player> rendered = new ArrayList<>();
+    private final BaseSkinTextures textures = mock(BaseSkinTextures.class);
 
     @BeforeEach
     void setUp() {
@@ -42,7 +47,8 @@ class BaseSkinEditorTest {
         alice = server.addPlayer("Alice");
         mage = new CharacterKey(alice.getUniqueId(), "Mage");
         baseSkins = new BaseSkinRepository(new YamlBaseSkinStore(folder, Logger.getAnonymousLogger()), AsyncWriter.direct());
-        editor = new BaseSkinEditor(baseSkins, () -> player -> mage, server, new ImmediateTaskRunner(), rendered::add);
+        editor = new BaseSkinEditor(baseSkins, () -> player -> mage, server, new ImmediateTaskRunner(), rendered::add,
+                () -> Optional.of(textures));
     }
 
     @AfterEach
@@ -59,6 +65,22 @@ class BaseSkinEditorTest {
         server.getPluginManager().assertEventFired(ProfileSkinChangeEvent.class,
                 event -> event.getPlayer().equals(alice.getUniqueId()) && event.getProfile().equals("Mage")
                         && !event.isCleared());
+    }
+
+    @Test
+    void aNewBaseSkinIsSignedForPlayerHeadsOnceSaved() {
+        when(textures.sign(mage, SKIN)).thenReturn(new CompletableFuture<>());
+
+        editor.set(mage, SKIN).join();
+
+        verify(textures).sign(mage, SKIN);
+    }
+
+    @Test
+    void clearingStopsSigningIt() {
+        editor.clear(mage).join();
+
+        verify(textures).cancel(mage);
     }
 
     @Test
