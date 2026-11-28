@@ -24,7 +24,7 @@ public final class OutfitRenderer {
         }
 
         /** A job is waiting in the render queue; the listener hears when it is signed. */
-        record Queued() implements Outcome {
+        record Queued(String hash) implements Outcome {
         }
 
         /** The look is new but config.yml has no MineSkin API key, so it can't be signed. */
@@ -85,7 +85,7 @@ public final class OutfitRenderer {
             return new Outcome.NoApiKey();
         }
         queue.submit(job);
-        return new Outcome.Queued();
+        return new Outcome.Queued(job.hash());
     }
 
     private Outcome ready(UUID wearer, WearerKind kind, SignedTexture texture) {

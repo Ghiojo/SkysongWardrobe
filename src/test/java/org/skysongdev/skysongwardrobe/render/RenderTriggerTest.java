@@ -19,12 +19,13 @@ class RenderTriggerTest {
     private SkysongWardrobe plugin;
     private final SkinRenderer renderer = mock(SkinRenderer.class);
     private final BaseSkins bases = mock(BaseSkins.class);
+    private final SkinApplier applier = mock(SkinApplier.class);
 
     @BeforeEach
     void setUp() {
         server = MockBukkit.mock();
         plugin = MockBukkit.load(SkysongWardrobe.class);
-        server.getPluginManager().registerEvents(new RenderTrigger(renderer, bases), plugin);
+        server.getPluginManager().registerEvents(new RenderTrigger(renderer, bases, applier), plugin);
     }
 
     @AfterEach
@@ -42,12 +43,13 @@ class RenderTriggerTest {
     }
 
     @Test
-    void quittingForgetsTheBaseSkin() {
+    void quittingForgetsTheBaseSkinAndNewestLook() {
         PlayerMock player = server.addPlayer();
 
         player.disconnect();
 
         verify(bases).forget(player.getUniqueId());
+        verify(applier).forget(player.getUniqueId());
     }
 
     @Test

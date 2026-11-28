@@ -80,7 +80,10 @@ public final class SkinRenderer {
         }
         switch (outcome) {
             case OutfitRenderer.Outcome.Ready ready -> tasks.sync(() -> applier.apply(owner, ready.texture()));
-            case OutfitRenderer.Outcome.Queued queued -> tasks.sync(() -> tellQueued(owner));
+            case OutfitRenderer.Outcome.Queued queued -> {
+                applier.queued(owner, queued.hash());
+                tasks.sync(() -> tellQueued(owner));
+            }
             case OutfitRenderer.Outcome.NoApiKey none -> {
                 if (configuration.settings().verbose()) {
                     logger.info("Not rendering the outfit of " + owner + ": config.yml has no MineSkin API key.");
