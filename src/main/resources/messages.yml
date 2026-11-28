@@ -38,6 +38,25 @@ upload:
     not-png: "<prefix> <red>That link is not a PNG image. Use a direct link to the .png file."
     wrong-size: "<prefix> <red>Skins must be 64x64 pixels."
 
+# /sw skin: the base skin a character wears under its outfit instead of the player's own skin.
+# Placeholders: <player>, <profile>, and <link> and <arms> (classic or slim) when setting one.
+# A failed download uses the upload.failed texts.
+skin:
+  prompt:
+    title: "<gold>Set a base skin"
+    body: "<gray>The <white><profile></white> profile of <white><player></white> will wear this skin (<white><arms></white> arms) under its outfit:<newline><white><link></white><newline><newline>Only use skins you made or may use."
+    agree: "<green>Agree"
+    decline: "<red>Decline"
+  personal-profile: "personal"
+  declined: "<prefix> <gray>The base skin was not changed."
+  downloading: "<prefix> <gray>Downloading the base skin..."
+  set: "<prefix> <green>The <white><profile></white> profile of <white><player></white> now wears that skin under its outfit."
+  cleared: "<prefix> <green>The <white><profile></white> profile of <white><player></white> wears the player's own skin again."
+  nothing-to-clear: "<prefix> <red>The <white><profile></white> profile of <white><player></white> already wears the player's own skin."
+  shows-own: "<prefix> <gray>The <white><profile></white> profile of <white><player></white> wears the player's own skin."
+  shows-base: "<prefix> <gray>The <white><profile></white> profile of <white><player></white> wears a base skin with <white><arms></white> arms, set on <white><date></white>."
+  error: "<prefix> <red>Could not save the base skin. Please tell staff."
+
 # Placeholders: <id>, and <name> and <icon> once the entry is found
 edit:
   not-found: "<prefix> <red>Your gallery has no <white><id></white>."

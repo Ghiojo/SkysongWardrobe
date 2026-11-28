@@ -4,6 +4,7 @@ import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
 import org.skysongdev.skysongstats.api.CharacterId;
 import org.skysongdev.skysongstats.api.Profiles;
+import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
 import org.skysongdev.skysongwardrobe.baseskin.CharacterKey;
 
 import java.util.Optional;
@@ -34,5 +35,18 @@ class StatsActiveCharactersTest {
         when(profiles.active(id)).thenReturn(Optional.empty());
 
         assertEquals(CharacterKey.personal(id), new StatsActiveCharacters(profiles).active(player));
+    }
+
+    @Test
+    void aNamedProfileIsACharacterOnlyIfItExists() {
+        when(profiles.exists(new CharacterId(id, "Mage"))).thenReturn(true);
+
+        assertEquals(Optional.of(new CharacterKey(id, "Mage")), new StatsActiveCharacters(profiles).named(player, "Mage"));
+        assertEquals(Optional.empty(), new StatsActiveCharacters(profiles).named(player, "Rogue"));
+    }
+
+    @Test
+    void withoutSkysongStatsNoProfileHasAName() {
+        assertEquals(Optional.empty(), ActiveCharacters.PERSONAL.named(player, "Mage"));
     }
 }
