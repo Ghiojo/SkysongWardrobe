@@ -70,7 +70,7 @@ class BaseSkinChangerTest {
             (agree ? onAgree : onDecline).run();
         };
         BaseSkinEditor editor = new BaseSkinEditor(baseSkins, () -> player -> mage, server,
-                new ImmediateTaskRunner(), rendered::add);
+                new ImmediateTaskRunner(), rendered::add, Optional::empty);
         changer = new BaseSkinChanger(baseSkins, editor, plugin.configuration(), new BaseSkinChanger.Parts(
                 () -> player -> mage, () -> link -> {
                     links.add(link);

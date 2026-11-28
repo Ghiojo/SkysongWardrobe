@@ -11,7 +11,9 @@ import org.skysongdev.skysongwardrobe.api.Outfits;
 import org.skysongdev.skysongwardrobe.api.ProfileSkins;
 import org.skysongdev.skysongwardrobe.api.SkysongWardrobeApi;
 import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
+import org.skysongdev.skysongwardrobe.api.event.ProfileSkinSignedEvent;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinEditor;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinTextures;
 import org.skysongdev.skysongwardrobe.config.PluginConfiguration;
 import org.skysongdev.skysongwardrobe.mannequin.MannequinOpener;
 import org.skysongdev.skysongwardrobe.mannequin.MannequinRepository;
@@ -29,7 +31,7 @@ import java.util.logging.Logger;
  */
 public final class SkysongWardrobeApiImpl implements SkysongWardrobeApi {
     /** The API version this implementation provides. See {@link SkysongWardrobeApi#apiVersion()}. */
-    public static final String API_VERSION = "1.1.0";
+    public static final String API_VERSION = "1.2.0";
 
     private final Menus menus;
     private final NpcsImpl npcs;
@@ -42,7 +44,8 @@ public final class SkysongWardrobeApiImpl implements SkysongWardrobeApi {
     }
 
     /** What base skins are changed through, and which character each player is playing. */
-    public record BaseSkins(BaseSkinEditor editor, Supplier<ActiveCharacters> characters, Clock clock, Logger logger) {
+    public record BaseSkins(BaseSkinEditor editor, BaseSkinTextures textures, Supplier<ActiveCharacters> characters,
+                            Clock clock, Logger logger) {
     }
 
     /**
@@ -56,8 +59,11 @@ public final class SkysongWardrobeApiImpl implements SkysongWardrobeApi {
         this.npcs = new NpcsImpl(mainThread, npcs);
         this.outfits = new OutfitsImpl(mainThread, parts.editor(), parts.configuration(), parts.mannequins(), npcs);
         BaseSkins baseSkins = parts.baseSkins();
-        this.profileSkins = new ProfileSkinsImpl(mainThread, baseSkins.editor(), baseSkins.characters(), server,
-                baseSkins.clock(), baseSkins.logger());
+        this.profileSkins = new ProfileSkinsImpl(mainThread, baseSkins.editor(), baseSkins.textures(),
+                baseSkins.characters(), server, baseSkins.clock(), baseSkins.logger());
+        baseSkins.textures().observe((character, texture) -> ProfileSkinsImpl.signedSkin(texture).ifPresent(skin ->
+                server.getPluginManager().callEvent(new ProfileSkinSignedEvent(character.player(), character.profile(),
+                        skin))));
     }
 
     @Override

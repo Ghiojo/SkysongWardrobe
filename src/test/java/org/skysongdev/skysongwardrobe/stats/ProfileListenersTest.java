@@ -52,7 +52,7 @@ class ProfileListenersTest {
         player = server.addPlayer();
         baseSkins = new BaseSkinRepository(new YamlBaseSkinStore(folder, Logger.getAnonymousLogger()), AsyncWriter.direct());
         BaseSkinEditor editor = new BaseSkinEditor(baseSkins, () -> ActiveCharacters.PERSONAL, server,
-                new ImmediateTaskRunner(), rendered::add);
+                new ImmediateTaskRunner(), rendered::add, Optional::empty);
         assertTrue(SkysongStatsHook.followProfiles(plugin, rendered::add, editor));
     }
 

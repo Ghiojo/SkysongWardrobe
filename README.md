@@ -249,6 +249,9 @@ player's own skin. Without SkysongStats each player has a single base skin.
 - The base skin wins over SkinsRestorer and other skin plugins while a profile has one.
 - The wardrobe itself is shared by every profile of a player.
 - Deleting a profile in SkysongStats deletes its base skin.
+- Each base skin is also signed through MineSkin as soon as it is set (unlisted, like every
+  upload), so other plugins can show it on player heads. These uploads wait behind every
+  player's, NPC's and mannequin's look, and reuse an earlier upload of the same image.
 
 ## Configuration
 
@@ -391,7 +394,7 @@ Call it on the main thread. `apiVersion()` tells you which version the server ru
 | `menus()` | Opens a player's, a Citizens NPC's (by number or UUID) or a mannequin's wardrobe for a player |
 | `npcs()` | Finds NPCs, tells whether a player may open one (to show or hide a button), adds access rules |
 | `outfits()` | Reads what a player, NPC or mannequin wears, and puts or clears items slot by slot |
-| `profileSkins()` | Reads, sets and clears the base skin of a player's profile (since 1.1.0) |
+| `profileSkins()` | Reads, sets and clears the base skin of a player's profile (since 1.1.0), and gives it as a signed texture for player heads (since 1.2.0) |
 
 A button in your own menu that opens an NPC's wardrobe and comes back afterwards:
 
@@ -430,6 +433,20 @@ SkinChangeResult result = wardrobe.profileSkins().set(player.getUniqueId(), "Mag
 The player is rendered at once if they are playing that profile. Without SkysongStats the
 profile is always `ProfileSkins.PERSONAL`.
 
+Showing a profile's base skin on a player head:
+
+```java
+wardrobe.profileSkins().requestSignedTexture(playerId, "Mage").thenAccept(skin -> {
+    PlayerProfile profile = Bukkit.createProfile(UUID.randomUUID());
+    profile.setProperty(new ProfileProperty("textures", skin.value(), skin.signature()));
+    // put the profile on a PLAYER_HEAD's SkullMeta
+});
+```
+
+`signedTexture` answers at once when the texture is already known (always for online players'
+signed base skins). `requestSignedTexture` completes on the main thread, and fails when the
+profile has no base skin, there is no MineSkin API key, or MineSkin refuses the skin.
+
 Events, in `org.skysongdev.skysongwardrobe.api.event`:
 
 - `WardrobeOpenEvent`: a wardrobe is about to open; cancel it to keep it closed.
@@ -437,6 +454,8 @@ Events, in `org.skysongdev.skysongwardrobe.api.event`:
 - `OutfitRenderedEvent`: a wearer's new skin is on, or MineSkin could not sign it.
 - `ProfileSkinChangeEvent`: a profile's base skin was set or cleared, by a command, the API
   or a deleted profile (since 1.1.0).
+- `ProfileSkinSignedEvent`: a profile's base skin was signed, so heads showing it can be
+  refreshed (since 1.2.0).
 
 To publish a version, push a git tag matching the API version (the first is `1.0.0`) and open
 `https://jitpack.io/#Ghiojo/SkysongWardrobe` to build it. JitPack only builds public

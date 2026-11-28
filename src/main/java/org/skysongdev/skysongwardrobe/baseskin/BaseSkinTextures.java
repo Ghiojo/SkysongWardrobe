@@ -19,6 +19,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -42,6 +44,7 @@ public final class BaseSkinTextures implements RenderListener {
     private final Logger logger;
     private final Map<String, SignedTexture> known = new ConcurrentHashMap<>();
     private final Map<UUID, Pending> pending = new HashMap<>();
+    private final List<BiConsumer<CharacterKey, SignedTexture>> observers = new CopyOnWriteArrayList<>();
 
     /** A base skin waiting in the queue, and who waits for it. */
     private record Pending(CharacterKey character, String hash, List<CompletableFuture<SignedTexture>> waiters) {
@@ -54,6 +57,11 @@ public final class BaseSkinTextures implements RenderListener {
         this.hasApiKey = hasApiKey;
         this.tasks = tasks;
         this.logger = logger;
+    }
+
+    /** Also tells {@code observer}, on the main thread, each time a character's base skin gets signed. */
+    public void observe(BiConsumer<CharacterKey, SignedTexture> observer) {
+        observers.add(observer);
     }
 
     /** The render queue key of a character's base skin, the same across restarts. */
@@ -97,7 +105,10 @@ public final class BaseSkinTextures implements RenderListener {
         tasks.async(() -> {
             Optional<SignedTexture> stored = stored(hash);
             if (stored.isPresent()) {
-                tasks.sync(() -> signed.complete(stored.get()));
+                tasks.sync(() -> {
+                    tell(character, stored.get());
+                    signed.complete(stored.get());
+                });
             } else if (!hasApiKey.getAsBoolean()) {
                 tasks.sync(() -> signed.completeExceptionally(new IllegalStateException(NO_KEY)));
             } else {
@@ -132,7 +143,10 @@ public final class BaseSkinTextures implements RenderListener {
             done = pending.remove(wearer);
         }
         SignedTexture current = known.get(done.hash());
-        tasks.sync(() -> done.waiters().forEach(waiter -> waiter.complete(current)));
+        tasks.sync(() -> {
+            tell(done.character(), current);
+            done.waiters().forEach(waiter -> waiter.complete(current));
+        });
     }
 
     @Override
@@ -178,6 +192,10 @@ public final class BaseSkinTextures implements RenderListener {
             logger.log(Level.WARNING, "Could not look up a signed base skin", failed);
             return Optional.empty();
         }
+    }
+
+    private void tell(CharacterKey character, SignedTexture texture) {
+        observers.forEach(observer -> observer.accept(character, texture));
     }
 
     private void fail(Pending dropped, String reason) {
