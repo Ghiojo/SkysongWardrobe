@@ -13,21 +13,31 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockbukkit.mockbukkit.ServerMock;
 import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.skysongdev.skysongwardrobe.SkysongWardrobe;
+import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
+import org.skysongdev.skysongwardrobe.baseskin.CharacterBaseSkins;
+import org.skysongdev.skysongwardrobe.baseskin.CharacterKey;
+import org.skysongdev.skysongwardrobe.baseskin.ProfileBaseSkin;
+import org.skysongdev.skysongwardrobe.baseskin.YamlBaseSkinStore;
 import org.skysongdev.skysongwardrobe.items.FakeItemTags;
 import org.skysongdev.skysongwardrobe.items.MainThreadItemTags;
 import org.skysongdev.skysongwardrobe.scheduling.TrackingTaskRunner;
+import org.skysongdev.skysongwardrobe.storage.AsyncWriter;
 
 import java.awt.Color;
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.logging.Logger;
+import javax.imageio.ImageIO;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -53,6 +63,7 @@ class SkinRendererTest {
     private RenderQueue queue;
     private SkinRenderer renderer;
     private MainThreadItemTags tags;
+    private BaseSkinRepository characters;
 
     @BeforeEach
     void setUp() throws IOException {
@@ -72,8 +83,11 @@ class SkinRendererTest {
         BaseSkins bases = new BaseSkins(cache, uri -> Optional.of(solid(Color.BLUE)), () -> false, Logger.getLogger("test"));
         OutfitRenderer outfits = new OutfitRenderer(tags, layers, cache, queue,
                 () -> plugin.configuration().settings().hasMineSkinApiKey());
-        renderer = new SkinRenderer(plugin.wardrobes(), plugin.configuration(), bases, outfits, applier,
-                tasks, server, Logger.getLogger("test"));
+        characters = new BaseSkinRepository(new YamlBaseSkinStore(folder.resolve("base-skins"), Logger.getLogger("test")),
+                AsyncWriter.direct());
+        renderer = new SkinRenderer(plugin.wardrobes(), plugin.configuration(), bases,
+                new CharacterBaseSkins(() -> ActiveCharacters.PERSONAL, characters, Logger.getLogger("test")),
+                new SkinRenderer.Parts(outfits, applier, tasks, server, Logger.getLogger("test")));
         when(layers.layers(anyList())).thenReturn(List.of(Layer.untinted(solid(Color.RED))));
     }
 
@@ -156,6 +170,64 @@ class SkinRendererTest {
 
         assertTrue(cache.find(hashOfOutfit()).isPresent());
         assertFalse(queue.isWaiting(player.getUniqueId()));
+    }
+
+    @Test
+    void theCharactersBaseSkinIsDrawnUnderTheOutfitInsteadOfTheOwnSkin() throws IOException {
+        characters.set(CharacterKey.personal(player.getUniqueId()), baseSkin(Color.GREEN, ArmModel.SLIM));
+        cache.put(hashOver(Color.GREEN), SIGNED);
+
+        renderer.render(player);
+
+        assertFalse(queue.isWaiting(player.getUniqueId()));
+        assertEquals(Optional.of(SIGNED), PlayerSkins.current(player));
+    }
+
+    @Test
+    void aCharacterBaseSkinUsesItsOwnArmModelAndIsSignedEvenWithNothingWorn() {
+        characters.set(CharacterKey.personal(player.getUniqueId()), baseSkin(Color.GREEN, ArmModel.SLIM));
+        when(layers.layers(anyList())).thenReturn(List.of());
+
+        renderer.render(player);
+
+        RenderJob job = queue.waiting().getFirst();
+        assertEquals(ArmModel.SLIM, job.armModel());
+        assertEquals(TextureCache.hash(solid(Color.GREEN)), job.hash());
+    }
+
+    @Test
+    void aBaseSkinThatCantBeReadFallsBackToTheOwnSkin() throws IOException {
+        characters.set(CharacterKey.personal(player.getUniqueId()),
+                new ProfileBaseSkin(new byte[]{1, 2, 3}, ArmModel.SLIM, Instant.EPOCH));
+        cache.put(hashOfOutfit(), SIGNED);
+
+        renderer.render(player);
+
+        assertEquals(Optional.of(SIGNED), PlayerSkins.current(player));
+    }
+
+    @Test
+    void anotherCharactersBaseSkinIsNotUsed() throws IOException {
+        characters.set(new CharacterKey(player.getUniqueId(), "Mage"), baseSkin(Color.GREEN, ArmModel.SLIM));
+        cache.put(hashOfOutfit(), SIGNED);
+
+        renderer.render(player);
+
+        assertEquals(Optional.of(SIGNED), PlayerSkins.current(player));
+    }
+
+    private String hashOver(Color base) {
+        return TextureCache.hash(SkinComposer.compose(solid(base), List.of(Layer.untinted(solid(Color.RED)))));
+    }
+
+    private static ProfileBaseSkin baseSkin(Color color, ArmModel arms) {
+        try {
+            ByteArrayOutputStream png = new ByteArrayOutputStream();
+            ImageIO.write(solid(color), "png", png);
+            return new ProfileBaseSkin(png.toByteArray(), arms, Instant.EPOCH);
+        } catch (IOException impossible) {
+            throw new IllegalStateException(impossible);
+        }
     }
 
     @Test
