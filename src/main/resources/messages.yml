@@ -56,6 +56,9 @@ skin:
   shows-own: "<prefix> <gray>The <white><profile></white> profile of <white><player></white> wears the player's own skin."
   shows-base: "<prefix> <gray>The <white><profile></white> profile of <white><player></white> wears a base skin with <white><arms></white> arms, set on <white><date></white>."
   error: "<prefix> <red>Could not save the base skin. Please tell staff."
+  invalid-arms: "<prefix> <red>The arms must be classic or slim, not <white><arms></white>."
+  unknown-profile: "<prefix> <red><white><player></white> has no profile called <white><profile></white>."
+  no-permission-other: "<prefix> <red>You can only change the base skins of your own profiles."
 
 # Placeholders: <id>, and <name> and <icon> once the entry is found
 edit:

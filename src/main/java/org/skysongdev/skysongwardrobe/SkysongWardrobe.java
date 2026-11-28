@@ -9,10 +9,12 @@ import org.skysongdev.skysongwardrobe.apiimpl.RenderEvents;
 import org.skysongdev.skysongwardrobe.apiimpl.SkysongWardrobeApiImpl;
 import org.skysongdev.skysongwardrobe.citizens.CitizensHook;
 import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinChanger;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinSessionListener;
 import org.skysongdev.skysongwardrobe.baseskin.CharacterBaseSkins;
 import org.skysongdev.skysongwardrobe.commands.ApplyCommand;
+import org.skysongdev.skysongwardrobe.commands.BaseSkinCommand;
 import org.skysongdev.skysongwardrobe.commands.DeleteCommand;
 import org.skysongdev.skysongwardrobe.commands.EditCommand;
 import org.skysongdev.skysongwardrobe.commands.GalleryCommand;
@@ -198,6 +200,11 @@ public class SkysongWardrobe extends JavaPlugin {
                 new GalleryCommand(galleries, configuration, getServer()),
                 new ApplyCommand(galleries, itemTags, configuration, getServer()),
                 new UnapplyCommand(itemTags, configuration)));
+        baseSkins = new BaseSkinRepository(storage.baseSkins(), storageWriter);
+        subCommands.add(new BaseSkinCommand(new BaseSkinChanger(baseSkins, configuration, new BaseSkinChanger.Parts(
+                () -> activeCharacters, () -> downloader(configuration.settings(), getLogger()),
+                new DialogConfirmationPrompt(), new BukkitTaskRunner(this), Clock.systemUTC(),
+                player -> skinRenderer.render(player), getLogger())), configuration, getServer()));
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
         wardrobes = new WardrobeRepository(storage.wardrobes(WardrobeKind.PLAYER), storageWriter, getLogger());
         loadMannequins();
@@ -339,7 +346,6 @@ public class SkysongWardrobe extends JavaPlugin {
         OutfitRenderer outfits = new OutfitRenderer(itemTags,
                 new LayerResolver(galleries, () -> configuration.settings().verbose(), getLogger()),
                 cache, renderQueue, () -> configuration.settings().hasMineSkinApiKey());
-        baseSkins = new BaseSkinRepository(storage.baseSkins(), storageWriter);
         getServer().getPluginManager().registerEvents(new BaseSkinSessionListener(baseSkins, getLogger()), this);
         CharacterBaseSkins characters = new CharacterBaseSkins(() -> activeCharacters, baseSkins, getLogger());
         SkinRenderer renderer = skinRenderer = new SkinRenderer(wardrobes, configuration, bases, characters,
