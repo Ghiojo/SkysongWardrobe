@@ -75,10 +75,9 @@ dependencies {
     // The SkysongItems API, as JitPack publishes it from the SkysongItems git tag. It ships
     // inside the SkysongItems jar on the server, so it is never shaded.
     compileOnly 'com.github.Ghiojo:Skysong-Special-Items:1.0.1'
-    // The SkysongStats API, for the optional item source and profile base skins. This is the
-    // commit of SkysongStats PR #95 (ProfileDeleteEvent, API 1.6.0); swap it for the 1.6.0 tag
-    // once that is published. Ships inside the SkysongStats jar, so it is never shaded.
-    compileOnly 'com.github.Ghiojo:SkysongStats:be559ab6df'
+    // The SkysongStats API, for the optional item source and profile base skins (1.6.0 adds
+    // ProfileDeleteEvent). Ships inside the SkysongStats jar, so it is never shaded.
+    compileOnly 'com.github.Ghiojo:SkysongStats:1.6.0'
     // WorldGuard is optional: its flags decide who may place, use and break mannequins in a
     // region. 7.0.17 is the last release built for Java 21; it ships on the server, so it is never shaded.
     compileOnly('com.sk89q.worldguard:worldguard-bukkit:7.0.17') {
@@ -121,7 +120,7 @@ dependencies {
     testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3'
     testImplementation 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
     testImplementation 'com.github.Ghiojo:Skysong-Special-Items:1.0.1'
-    testImplementation 'com.github.Ghiojo:SkysongStats:be559ab6df'
+    testImplementation 'com.github.Ghiojo:SkysongStats:1.6.0'
     testImplementation 'org.mockito:mockito-core:5.14.2'
 }
 

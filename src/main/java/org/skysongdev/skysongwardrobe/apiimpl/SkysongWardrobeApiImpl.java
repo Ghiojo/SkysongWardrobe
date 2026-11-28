@@ -8,15 +8,20 @@ import org.bukkit.plugin.ServicesManager;
 import org.skysongdev.skysongwardrobe.api.Menus;
 import org.skysongdev.skysongwardrobe.api.Npcs;
 import org.skysongdev.skysongwardrobe.api.Outfits;
+import org.skysongdev.skysongwardrobe.api.ProfileSkins;
 import org.skysongdev.skysongwardrobe.api.SkysongWardrobeApi;
+import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinEditor;
 import org.skysongdev.skysongwardrobe.config.PluginConfiguration;
 import org.skysongdev.skysongwardrobe.mannequin.MannequinOpener;
 import org.skysongdev.skysongwardrobe.mannequin.MannequinRepository;
 import org.skysongdev.skysongwardrobe.wardrobe.WardrobeEditor;
 import org.skysongdev.skysongwardrobe.wardrobe.WardrobeOpener;
 
+import java.time.Clock;
 import java.util.Optional;
 import java.util.function.Supplier;
+import java.util.logging.Logger;
 
 /**
  * SkysongWardrobe's implementation of its public API, offered to other plugins through
@@ -24,15 +29,20 @@ import java.util.function.Supplier;
  */
 public final class SkysongWardrobeApiImpl implements SkysongWardrobeApi {
     /** The API version this implementation provides. See {@link SkysongWardrobeApi#apiVersion()}. */
-    public static final String API_VERSION = "1.0.0";
+    public static final String API_VERSION = "1.1.0";
 
     private final Menus menus;
     private final NpcsImpl npcs;
     private final Outfits outfits;
+    private final ProfileSkins profileSkins;
 
     /** The plugin's pieces the API works through. */
     public record Parts(WardrobeOpener opener, MannequinOpener mannequinOpener, WardrobeEditor editor,
-                        PluginConfiguration configuration, MannequinRepository mannequins) {
+                        PluginConfiguration configuration, MannequinRepository mannequins, BaseSkins baseSkins) {
+    }
+
+    /** What base skins are changed through, and which character each player is playing. */
+    public record BaseSkins(BaseSkinEditor editor, Supplier<ActiveCharacters> characters, Clock clock, Logger logger) {
     }
 
     /**
@@ -45,6 +55,9 @@ public final class SkysongWardrobeApiImpl implements SkysongWardrobeApi {
         this.menus = new MenusImpl(mainThread, parts.opener(), parts.mannequinOpener(), npcs, server);
         this.npcs = new NpcsImpl(mainThread, npcs);
         this.outfits = new OutfitsImpl(mainThread, parts.editor(), parts.configuration(), parts.mannequins(), npcs);
+        BaseSkins baseSkins = parts.baseSkins();
+        this.profileSkins = new ProfileSkinsImpl(mainThread, baseSkins.editor(), baseSkins.characters(), server,
+                baseSkins.clock(), baseSkins.logger());
     }
 
     @Override
@@ -65,6 +78,11 @@ public final class SkysongWardrobeApiImpl implements SkysongWardrobeApi {
     @Override
     public Outfits outfits() {
         return outfits;
+    }
+
+    @Override
+    public ProfileSkins profileSkins() {
+        return profileSkins;
     }
 
     /** Drops the NPC access rules of plugins that disable; register it as a listener. */

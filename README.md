@@ -9,7 +9,9 @@ Each worn item can carry skin layers, which are drawn over the player's own skin
 - [SkysongItems](https://github.com/Ghiojo/Skysong-Special-Items): required.
   Every item tag the wardrobe reads lives there.
 - SkysongStats: optional. When it is installed, items worn in the wardrobe count towards
-  stats with `item-tags:` exactly like items in the inventory.
+  stats with `item-tags:` exactly like items in the inventory, and each profile can have its
+  own base skin (see [Profile base skins](#profile-base-skins)). Deleted profiles lose their
+  base skin from SkysongStats API 1.6.0 on.
 - WorldGuard 7: optional. When it is installed, region flags decide who may place, use and
   break mannequins (see [Mannequins](#mannequins)).
 - Citizens 2.0.43 or newer for 1.21.11: optional. When it is installed, player NPCs get a
@@ -36,7 +38,7 @@ drop it into `plugins/` next to SkysongItems and restart the server.
    by the item's dye colour.
 3. A player puts items in the slots of their **wardrobe** (`/wardrobe`).
 4. When the wardrobe closes, the layers of every worn item are drawn over the player's
-   own skin, in slot priority order. The plugin uploads the result to MineSkin to get it
+   own skin (or their profile's [base skin](#profile-base-skins)), in slot priority order. The plugin uploads the result to MineSkin to get it
    signed, then shows it to everyone. Looks that were signed before are reused at once.
 
 The player's arm model (classic or slim) is kept from their own skin. MineSkin uploads go
@@ -60,6 +62,9 @@ player only ever has one look waiting.
 | `/sw npc [number]` | Opens a Citizens NPC's wardrobe | an NPC permission (`.other` for NPCs you don't own) |
 | `/sw npc <number> <player>` | Opens an NPC's wardrobe for the online player `player`, skipping the access rules (works from the console) | the `.other` variant of an NPC permission |
 | `/sw npc removed` | Takes items back from removed NPCs' wardrobes | the `.other` variant of an NPC permission |
+| `/sw skin [show] [player] [profile]` | Shows the base skin of the profile you play, or of another one | none for your own (`skysongwardrobe.baseskin.other` for another player) |
+| `/sw skin set <link> <classic\|slim> [player] [profile]` | Gives a profile a base skin to wear under its outfit | none for your own (`.other` as above) |
+| `/sw skin clear [player] [profile]` | Takes a profile back to the player's own skin | none for your own (`.other` as above) |
 | `/sw reload` | Reloads every config file | `skysongwardrobe.admin` |
 | `/sw storage import` | Copies the YAML files into the database `storage.type` names (console only) | `skysongwardrobe.admin` |
 
@@ -228,6 +233,23 @@ The plugin compiles against Citizens from `maven.citizensnpcs.co`. If your inter
 provider blocks that host, build once over a VPN; Gradle keeps the files afterwards.
 Citizens is not bundled in the jar.
 
+## Profile base skins
+
+A base skin is the skin a character wears under its outfit instead of the player's own one.
+With SkysongStats every profile can have its own, so switching profiles with
+`/profile switch` swaps the skin at once, outfit included. A profile without one wears the
+player's own skin. Without SkysongStats each player has a single base skin.
+
+- `/sw skin set <link> <classic|slim>` asks the player to agree to the upload terms, then
+  downloads the 64x64 skin from the link. The arm model given there is the one used.
+- `[player]` and `[profile]` default to yourself and the profile you are playing. The player
+  must be online, and the profile must be one of theirs.
+- Your own profiles need no permission. Another player's need
+  `skysongwardrobe.baseskin.other`, and the console may always act on them.
+- The base skin wins over SkinsRestorer and other skin plugins while a profile has one.
+- The wardrobe itself is shared by every profile of a player.
+- Deleting a profile in SkysongStats deletes its base skin.
+
 ## Configuration
 
 Run `/sw reload` after editing any of these files.
@@ -257,6 +279,7 @@ signed looks, mannequins and NPCs marked *(database)* live in the database inste
 - `wardrobes/`: what each player is wearing. *(database)*
 - `texture-cache.yml`: looks MineSkin has already signed, so they are not uploaded again. *(database)*
 - `render-queue.yml`: looks still waiting for MineSkin.
+- `base-skins/`: one file per player, named by UUID, with the base skin of each profile. *(database)*
 - `mannequin-skins/`: the base skins mannequins can wear.
 - `mannequins/`: one file per placed mannequin, with its owner, skin, arm model and saved
   spawner. `mannequins/wardrobes/` holds what each mannequin wears. *(database)*
@@ -368,6 +391,7 @@ Call it on the main thread. `apiVersion()` tells you which version the server ru
 | `menus()` | Opens a player's, a Citizens NPC's (by number or UUID) or a mannequin's wardrobe for a player |
 | `npcs()` | Finds NPCs, tells whether a player may open one (to show or hide a button), adds access rules |
 | `outfits()` | Reads what a player, NPC or mannequin wears, and puts or clears items slot by slot |
+| `profileSkins()` | Reads, sets and clears the base skin of a player's profile (since 1.1.0) |
 
 A button in your own menu that opens an NPC's wardrobe and comes back afterwards:
 
@@ -397,11 +421,22 @@ follows the menu's slot rules and renders the wearer again:
 ChangeResult result = wardrobe.outfits().setItem(Wearer.npc(npcId), "coat", coatItem);
 ```
 
+Giving a profile a base skin, for example from your own character creator:
+
+```java
+SkinChangeResult result = wardrobe.profileSkins().set(player.getUniqueId(), "Mage", png, slim);
+```
+
+The player is rendered at once if they are playing that profile. Without SkysongStats the
+profile is always `ProfileSkins.PERSONAL`.
+
 Events, in `org.skysongdev.skysongwardrobe.api.event`:
 
 - `WardrobeOpenEvent`: a wardrobe is about to open; cancel it to keep it closed.
 - `WardrobeCloseEvent`: a wardrobe menu closed, and whether anything changed.
 - `OutfitRenderedEvent`: a wearer's new skin is on, or MineSkin could not sign it.
+- `ProfileSkinChangeEvent`: a profile's base skin was set or cleared, by a command, the API
+  or a deleted profile (since 1.1.0).
 
 To publish a version, push a git tag matching the API version (the first is `1.0.0`) and open
 `https://jitpack.io/#Ghiojo/SkysongWardrobe` to build it. JitPack only builds public

@@ -238,7 +238,8 @@ public class SkysongWardrobe extends JavaPlugin {
         outfits.observe(renderEvents);
         api = new SkysongWardrobeApiImpl(new SkysongWardrobeApiImpl.Parts(wardrobeOpener, mannequinOpener,
                 new WardrobeEditor(wardrobeKinds, itemTags, configuration, getServer(), getLogger()), configuration,
-                mannequins), () -> Optional.ofNullable(npcHooks), getServer());
+                mannequins, new SkysongWardrobeApiImpl.BaseSkins(baseSkinEditor, () -> activeCharacters,
+                Clock.systemUTC(), getLogger())), () -> Optional.ofNullable(npcHooks), getServer());
         getServer().getPluginManager().registerEvents(api.npcRules(), this);
         api.register(getServer().getServicesManager(), this);
     }

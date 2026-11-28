@@ -12,7 +12,7 @@ plugins {
 // Without a version JitPack sees the module as "api:unspecified", cannot match it to the
 // git tag, and publishes nothing but an empty root pom (SkysongStats 1.3.0 hit this).
 group = System.getenv('JITPACK') ? 'com.github.Ghiojo.SkysongWardrobe' : 'org.skysongdev.skysongwardrobe'
-version = System.getenv('VERSION') ?: '1.0.0'
+version = System.getenv('VERSION') ?: '1.1.0'
 
 repositories {
     mavenCentral()
