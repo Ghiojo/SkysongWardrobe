@@ -1,0 +1,130 @@
+package org.skysongdev.skysongwardrobe.apiimpl;
+
+import org.bukkit.entity.Player;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.entity.PlayerMock;
+import org.skysongdev.skysongwardrobe.SkysongWardrobe;
+import org.skysongdev.skysongwardrobe.api.ProfileSkin;
+import org.skysongdev.skysongwardrobe.api.ProfileSkins;
+import org.skysongdev.skysongwardrobe.api.SkinChangeResult;
+import org.skysongdev.skysongwardrobe.api.SkysongWardrobeApi;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinEditor;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
+import org.skysongdev.skysongwardrobe.baseskin.CharacterKey;
+import org.skysongdev.skysongwardrobe.baseskin.YamlBaseSkinStore;
+import org.skysongdev.skysongwardrobe.scheduling.ImmediateTaskRunner;
+import org.skysongdev.skysongwardrobe.storage.AsyncWriter;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.logging.Logger;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ProfileSkinsImplTest {
+    private static final Instant NOW = Instant.parse("2026-11-28T12:00:00Z");
+
+    @TempDir
+    Path folder;
+
+    private ServerMock server;
+    private PlayerMock alice;
+    private ProfileSkins skins;
+    private final List<Player> rendered = new ArrayList<>();
+
+    @BeforeEach
+    void setUp() {
+        server = MockBukkit.mock();
+        alice = server.addPlayer("Alice");
+        skins = profileSkins(true);
+    }
+
+    private ProfileSkins profileSkins(boolean mainThread) {
+        CharacterKey mage = new CharacterKey(alice.getUniqueId(), "Mage");
+        BaseSkinRepository repository = new BaseSkinRepository(new YamlBaseSkinStore(folder, Logger.getAnonymousLogger()),
+                AsyncWriter.direct());
+        BaseSkinEditor editor = new BaseSkinEditor(repository, () -> player -> mage, server, new ImmediateTaskRunner(),
+                rendered::add);
+        return new ProfileSkinsImpl(new MainThread(() -> mainThread), editor, () -> player -> mage, server,
+                Clock.fixed(NOW, ZoneOffset.UTC), Logger.getAnonymousLogger());
+    }
+
+    @AfterEach
+    void tearDown() {
+        MockBukkit.unmock();
+    }
+
+    private static byte[] skin() throws IOException {
+        ByteArrayOutputStream png = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(64, 64, BufferedImage.TYPE_INT_ARGB), "png", png);
+        return png.toByteArray();
+    }
+
+    @Test
+    void aSetSkinCanBeReadBackAndRendersThePlayedProfile() throws IOException {
+        byte[] png = skin();
+
+        assertEquals(SkinChangeResult.CHANGED, skins.set(alice.getUniqueId(), "Mage", png, true));
+
+        ProfileSkin read = skins.get(alice.getUniqueId(), "Mage").orElseThrow();
+        assertArrayEquals(png, read.png());
+        assertTrue(read.slim());
+        assertEquals(NOW, read.setAt());
+        assertEquals(List.of(alice), rendered);
+    }
+
+    @Test
+    void somethingThatIsNotASkinChangesNothing() {
+        assertEquals(SkinChangeResult.NOT_A_SKIN, skins.set(alice.getUniqueId(), "Mage", new byte[]{1, 2}, false));
+        assertEquals(Optional.empty(), skins.get(alice.getUniqueId(), "Mage"));
+        assertEquals(List.of(), rendered);
+    }
+
+    @Test
+    void clearingTakesTheProfileBackToTheOwnSkin() throws IOException {
+        skins.set(alice.getUniqueId(), "Mage", skin(), false);
+
+        assertEquals(SkinChangeResult.CHANGED, skins.clear(alice.getUniqueId(), "Mage"));
+        assertEquals(SkinChangeResult.NOTHING_TO_CLEAR, skins.clear(alice.getUniqueId(), "Mage"));
+        assertEquals(Optional.empty(), skins.get(alice.getUniqueId(), "Mage"));
+    }
+
+    @Test
+    void theActiveProfileIsOnlyKnownWhileOnline() {
+        assertEquals(Optional.of("Mage"), skins.activeProfile(alice.getUniqueId()));
+        assertEquals(Optional.empty(), skins.activeProfile(UUID.randomUUID()));
+    }
+
+    @Test
+    void offTheMainThreadIsRefused() {
+        ProfileSkins async = profileSkins(false);
+        assertThrows(IllegalStateException.class, () -> async.get(alice.getUniqueId(), "Mage"));
+        assertThrows(IllegalStateException.class, () -> async.clear(alice.getUniqueId(), "Mage"));
+    }
+
+    @Test
+    void thePluginOffersItThroughTheApi() {
+        MockBukkit.load(SkysongWardrobe.class);
+        assertEquals("1.1.0", SkysongWardrobeApi.get().apiVersion());
+        assertEquals(Optional.of(ProfileSkins.PERSONAL), SkysongWardrobeApi.get().profileSkins()
+                .activeProfile(alice.getUniqueId()));
+    }
+}

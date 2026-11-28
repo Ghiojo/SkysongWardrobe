@@ -7,7 +7,8 @@ import org.jetbrains.annotations.NotNull;
 
 /**
  * Entry point of the SkysongWardrobe API, the supported way for other plugins to open
- * wardrobes and read or change what players, Citizens NPCs and mannequins wear. Classes outside
+ * wardrobes, read or change what players, Citizens NPCs and mannequins wear, and set the base
+ * skins players' characters wear under their outfits. Classes outside
  * the {@code org.skysongdev.skysongwardrobe.api} package are internal and may change without notice.
  *
  * <p>SkysongWardrobe registers this API with Bukkit's {@link org.bukkit.plugin.ServicesManager}
@@ -69,4 +70,11 @@ public interface SkysongWardrobeApi {
 
     /** What players, NPCs and mannequins wear: read it, or change it slot by slot. */
     @NotNull Outfits outfits();
+
+    /**
+     * The base skins players' characters wear under their outfits.
+     *
+     * @since 1.1.0
+     */
+    @NotNull ProfileSkins profileSkins();
 }
