@@ -69,12 +69,13 @@ class BaseSkinChangerTest {
             shown = text;
             (agree ? onAgree : onDecline).run();
         };
-        changer = new BaseSkinChanger(baseSkins, plugin.configuration(), new BaseSkinChanger.Parts(
+        BaseSkinEditor editor = new BaseSkinEditor(baseSkins, () -> player -> mage, server,
+                new ImmediateTaskRunner(), rendered::add);
+        changer = new BaseSkinChanger(baseSkins, editor, plugin.configuration(), new BaseSkinChanger.Parts(
                 () -> player -> mage, () -> link -> {
                     links.add(link);
                     return nextDownload;
-                }, prompt, new ImmediateTaskRunner(), Clock.fixed(NOW, ZoneOffset.UTC), rendered::add,
-                Logger.getAnonymousLogger()));
+                }, prompt, new ImmediateTaskRunner(), Clock.fixed(NOW, ZoneOffset.UTC), Logger.getAnonymousLogger()));
     }
 
     @AfterEach

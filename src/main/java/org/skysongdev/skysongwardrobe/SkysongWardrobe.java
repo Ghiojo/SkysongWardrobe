@@ -10,6 +10,7 @@ import org.skysongdev.skysongwardrobe.apiimpl.SkysongWardrobeApiImpl;
 import org.skysongdev.skysongwardrobe.citizens.CitizensHook;
 import org.skysongdev.skysongwardrobe.baseskin.ActiveCharacters;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinChanger;
+import org.skysongdev.skysongwardrobe.baseskin.BaseSkinEditor;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinRepository;
 import org.skysongdev.skysongwardrobe.baseskin.BaseSkinSessionListener;
 import org.skysongdev.skysongwardrobe.baseskin.CharacterBaseSkins;
@@ -134,6 +135,7 @@ public class SkysongWardrobe extends JavaPlugin {
     private StorageBackend storage;
     private AsyncWriter storageWriter;
     private BaseSkinRepository baseSkins;
+    private BaseSkinEditor baseSkinEditor;
     private SkinRenderer skinRenderer;
     // Personal characters until the SkysongStats hook, if any, replaces it.
     private volatile ActiveCharacters activeCharacters = ActiveCharacters.PERSONAL;
@@ -201,10 +203,12 @@ public class SkysongWardrobe extends JavaPlugin {
                 new ApplyCommand(galleries, itemTags, configuration, getServer()),
                 new UnapplyCommand(itemTags, configuration)));
         baseSkins = new BaseSkinRepository(storage.baseSkins(), storageWriter);
-        subCommands.add(new BaseSkinCommand(new BaseSkinChanger(baseSkins, configuration, new BaseSkinChanger.Parts(
-                () -> activeCharacters, () -> downloader(configuration.settings(), getLogger()),
-                new DialogConfirmationPrompt(), new BukkitTaskRunner(this), Clock.systemUTC(),
-                player -> skinRenderer.render(player), getLogger())), configuration, getServer()));
+        baseSkinEditor = new BaseSkinEditor(baseSkins, () -> activeCharacters, getServer(), new BukkitTaskRunner(this),
+                player -> skinRenderer.render(player));
+        subCommands.add(new BaseSkinCommand(new BaseSkinChanger(baseSkins, baseSkinEditor, configuration,
+                new BaseSkinChanger.Parts(() -> activeCharacters, () -> downloader(configuration.settings(), getLogger()),
+                        new DialogConfirmationPrompt(), new BukkitTaskRunner(this), Clock.systemUTC(), getLogger())),
+                configuration, getServer()));
         getServer().getPluginManager().registerEvents(new MenuListener(), this);
         wardrobes = new WardrobeRepository(storage.wardrobes(WardrobeKind.PLAYER), storageWriter, getLogger());
         loadMannequins();
@@ -310,7 +314,7 @@ public class SkysongWardrobe extends JavaPlugin {
         }
         try {
             activeCharacters = SkysongStatsHook.activeCharacters();
-            if (!SkysongStatsHook.followProfiles(this, skinRenderer::render, baseSkins)) {
+            if (!SkysongStatsHook.followProfiles(this, skinRenderer::render, baseSkinEditor)) {
                 getLogger().warning("This SkysongStats is older than API 1.6.0, so the base skins of deleted profiles"
                         + " are kept.");
             }
