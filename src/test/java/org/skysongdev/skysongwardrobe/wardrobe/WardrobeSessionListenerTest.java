@@ -1,6 +1,7 @@
 package org.skysongdev.skysongwardrobe.wardrobe;
 
 import net.kyori.adventure.text.Component;
+import io.papermc.paper.event.player.PlayerClientLoadedWorldEvent;
 import org.bukkit.Material;
 import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 import org.bukkit.inventory.ItemStack;
@@ -58,10 +59,57 @@ class WardrobeSessionListenerTest {
     }
 
     @Test
-    void joinFiresTheUpdateEvent() {
+    void joiningAloneDrawsNothingWhileTheClientLoads() {
+        server.addPlayer();
+
+        server.getPluginManager().assertEventNotFired(WardrobeUpdateEvent.class);
+    }
+
+    @Test
+    void theOutfitIsDrawnOnceTheJoiningClientHasLoadedTheWorld() {
         PlayerMock player = server.addPlayer();
 
+        loaded(player);
+
         server.getPluginManager().assertEventFired(WardrobeUpdateEvent.class, event -> event.getPlayer() == player);
+    }
+
+    @Test
+    void laterLoadsSuchAsARespawnDrawNothing() {
+        PlayerMock player = server.addPlayer();
+        loaded(player);
+        server.getPluginManager().clearEvents();
+
+        loaded(player);
+
+        server.getPluginManager().assertEventNotFired(WardrobeUpdateEvent.class);
+    }
+
+    @Test
+    void aPlayerWhoLeftBeforeLoadingIsNotDrawnLater() {
+        PlayerMock player = server.addPlayer();
+        player.disconnect();
+
+        loaded(player);
+
+        server.getPluginManager().assertEventNotFired(WardrobeUpdateEvent.class);
+    }
+
+    @Test
+    void aRelogDrawsTheOutfitAgain() {
+        PlayerMock player = server.addPlayer();
+        loaded(player);
+        player.disconnect();
+        player.reconnect();
+        server.getPluginManager().clearEvents();
+
+        loaded(player);
+
+        server.getPluginManager().assertEventFired(WardrobeUpdateEvent.class, event -> event.getPlayer() == player);
+    }
+
+    private void loaded(PlayerMock player) {
+        server.getPluginManager().callEvent(new PlayerClientLoadedWorldEvent(player, false));
     }
 
     @Test
