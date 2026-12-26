@@ -60,8 +60,9 @@ public final class WardrobeOpener {
                 return OpenOutcome.CANCELLED;
             }
         }
-        viewer.openInventory(new WardrobeMenu(kind, stored.wardrobes().load(wearer), layout.get(), tags.get())
-                .getInventory());
+        WardrobeMenu menu = new WardrobeMenu(kind, stored.wardrobes().load(wearer), layout.get(), tags.get());
+        kinds.addonFor(kind, wearer).ifPresent(menu::addon);
+        viewer.openInventory(menu.getInventory());
         return OpenOutcome.OPENED;
     }
 

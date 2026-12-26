@@ -37,7 +37,20 @@ class WardrobeOpenerTest {
         bob = server.addPlayer();
         WardrobeKinds kinds = new WardrobeKinds()
                 .register(WardrobeKind.PLAYER, repository("players"), (owner, editor) -> { })
-                .register(WardrobeKind.NPC, repository("npcs"), (npc, editor) -> { });
+                .register(WardrobeKind.NPC, repository("npcs"), (npc, editor) -> { })
+                .addon(WardrobeKind.NPC, npc -> new MenuAddon() {
+                    @Override
+                    public Optional<org.bukkit.inventory.ItemStack> itemAt(int position) {
+                        return position == 53
+                                ? Optional.of(new org.bukkit.inventory.ItemStack(org.bukkit.Material.PAPER))
+                                : Optional.empty();
+                    }
+
+                    @Override
+                    public boolean click(int position) {
+                        return position == 53;
+                    }
+                });
         opener = new WardrobeOpener(kinds, FakeItemTags::new, plugin.configuration(), server);
     }
 
@@ -57,6 +70,15 @@ class WardrobeOpenerTest {
         assertEquals(OpenOutcome.OPENED, opener.open(alice, WardrobeKind.NPC, npc, OpenSource.COMMAND));
 
         assertTrue(WardrobeMenu.of(alice.getOpenInventory()).filter(menu -> menu.shows(WardrobeKind.NPC, npc)).isPresent());
+    }
+
+    @Test
+    void aKindsOwnButtonsShowOnlyInItsMenus() {
+        opener.open(alice, WardrobeKind.NPC, UUID.randomUUID(), OpenSource.COMMAND);
+        opener.open(bob, WardrobeKind.PLAYER, bob.getUniqueId(), OpenSource.COMMAND);
+
+        assertEquals(org.bukkit.Material.PAPER, alice.getOpenInventory().getTopInventory().getItem(53).getType());
+        assertFalse(bob.getOpenInventory().getTopInventory().getItem(53).getType() == org.bukkit.Material.PAPER);
     }
 
     @Test

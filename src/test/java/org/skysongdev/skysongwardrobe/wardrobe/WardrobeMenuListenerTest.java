@@ -65,6 +65,32 @@ class WardrobeMenuListenerTest {
     }
 
     @Test
+    void aClickOnAKindsOwnButtonGoesToItAndMovesNoItem() {
+        int[] clicks = {0};
+        menu.addon(new MenuAddon() {
+            @Override
+            public java.util.Optional<ItemStack> itemAt(int position) {
+                return position == 53 ? java.util.Optional.of(new ItemStack(Material.PAPER, 1 + clicks[0])) : java.util.Optional.empty();
+            }
+
+            @Override
+            public boolean click(int position) {
+                clicks[0] += position == 53 ? 1 : 0;
+                return position == 53;
+            }
+        });
+        view().setCursor(new ItemStack(Material.LEATHER_CHESTPLATE));
+
+        assertTrue(click(53, ClickType.LEFT, InventoryAction.PLACE_ALL).isCancelled());
+
+        assertEquals(1, clicks[0]);
+        assertEquals(Material.LEATHER_CHESTPLATE, view().getCursor().getType());
+        // Redrawn after the click, so the button shows its new state.
+        assertEquals(2, menu.getInventory().getItem(53).getAmount());
+        assertEquals(Material.GRAY_STAINED_GLASS_PANE, menu.getInventory().getItem(52).getType());
+    }
+
+    @Test
     void cursorItemGoesInOneAtATimeAndSaves() {
         view().setCursor(new ItemStack(Material.LEATHER_CHESTPLATE, 2));
 

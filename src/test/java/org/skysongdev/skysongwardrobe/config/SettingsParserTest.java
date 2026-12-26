@@ -35,7 +35,7 @@ class SettingsParserTest {
         assertFalse(settings.hasMineSkinApiKey());
         assertEquals(SkinVisibility.UNLISTED, settings.skinVisibility());
         assertEquals(RetryDelays.DEFAULT, settings.mineSkinRetry());
-        assertEquals(new MannequinSettings(List.of("skysongwardrobe.mannequin"), 0, 15), settings.mannequins());
+        assertEquals(new MannequinSettings(List.of("skysongwardrobe.mannequin"), 0, 15, MannequinPoses.none()), settings.mannequins());
         assertEquals(List.of("skysongwardrobe.npc"), settings.npcPermissions());
         assertTrue(parser.warnings().isEmpty());
     }
@@ -72,9 +72,41 @@ class SettingsParserTest {
         assertEquals("abc123", settings.mineSkinApiKey());
         assertTrue(settings.hasMineSkinApiKey());
         assertEquals(SkinVisibility.PRIVATE, settings.skinVisibility());
-        assertEquals(new MannequinSettings(List.of("skysongstats.carpenter"), 3, 0), settings.mannequins());
+        assertEquals(new MannequinSettings(List.of("skysongstats.carpenter"), 3, 0, MannequinPoses.none()), settings.mannequins());
         assertEquals(List.of("skysongeconomy.shopkeeper"), settings.npcPermissions());
         assertTrue(parser.warnings().isEmpty());
+    }
+
+    @Test
+    void readsThePosesInFileOrder() throws InvalidConfigurationException {
+        MannequinPoses poses = parser.parse(yaml("""
+                mannequins:
+                  poses:
+                    default-name: "At rest"
+                    list:
+                      wave_left: "Waving"
+                      relaxed: "Relaxed"
+                """)).mannequins().poses();
+
+        assertEquals(new MannequinPoses("At rest", List.of(new MannequinPoses.Pose("wave_left", "Waving"),
+                new MannequinPoses.Pose("relaxed", "Relaxed"))), poses);
+        assertTrue(parser.warnings().isEmpty());
+    }
+
+    @Test
+    void aPoseWithABadIdOrNoNameIsLeftOutWithAWarning() throws InvalidConfigurationException {
+        MannequinPoses poses = parser.parse(yaml("""
+                mannequins:
+                  poses:
+                    list:
+                      "Arms Out": "Arms out"
+                      cheer: ""
+                      relaxed: "Relaxed"
+                """)).mannequins().poses();
+
+        assertEquals(List.of(new MannequinPoses.Pose("relaxed", "Relaxed")), poses.poses());
+        assertEquals("Standing still", poses.defaultName());
+        assertEquals(2, parser.warnings().size(), parser.warnings().toString());
     }
 
     @Test

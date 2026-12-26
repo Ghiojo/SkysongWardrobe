@@ -75,7 +75,8 @@ class MannequinBreakerTest {
         mannequins.save(new Mannequin(entity.getUniqueId(), owner.getUniqueId(), new ItemStack(Material.ARMOR_STAND),
                 "oak", ArmModel.CLASSIC));
         MannequinBreaker breaker = new MannequinBreaker(mannequins, wardrobes,
-                new OwnerAccess(() -> plugin.configuration().settings().mannequins()), queue, server,
+                new OwnerAccess(() -> plugin.configuration().settings().mannequins()), queue,
+                new ScoreboardPoseBodies(server), server,
                 Logger.getAnonymousLogger());
         listener = new MannequinBreakListener(breaker, marker, plugin.configuration()::messages);
     }
@@ -110,6 +111,16 @@ class MannequinBreakerTest {
                 drops());
         assertTrue(mannequins.find(entity.getUniqueId()).isEmpty());
         assertTrue(Files.notExists(folder.resolve("wardrobes").resolve(entity.getUniqueId() + ".yml")));
+    }
+
+    @Test
+    void breakingTakesItOutOfItsPoseTeam() {
+        new ScoreboardPoseBodies(server).setPose(entity.getUniqueId(),
+                java.util.Optional.of(new org.skysongdev.skysongwardrobe.config.MannequinPoses.Pose("cheer", "Arms raised")));
+
+        punch(owner, true);
+
+        assertFalse(server.getScoreboardManager().getMainScoreboard().getTeam("sw_pose_cheer").hasEntity(entity));
     }
 
     @Test

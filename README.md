@@ -138,6 +138,22 @@ These positions are built in. The last two columns (positions 7, 8, 16, 17, 25, 
 slot ids can't start with `equipment:`. Items worn by mannequins never count towards
 SkysongStats.
 
+### Poses
+
+Under the equipment slots the menu shows the mannequin's current pose (position 43), with
+an arrow below it to the previous (52) and next (53) pose. The arrows use the item models
+`skysong:gui/left_arrow` and `skysong:gui/right_arrow`, so your resource pack needs both.
+A click changes the pose at once. The poses and their names are `mannequins.poses` in
+`config.yml`; an empty `list: {}` hides the buttons. The button texts are
+`mannequin.pose` in `messages.yml`.
+
+The plugin doesn't draw a pose. It puts the mannequin in the scoreboard team
+`sw_pose_<id>` (none while it stands still), and a resource pack picks the model: with the
+EMF and ETF mods, a `player.properties` rule such as `variants.5=mannequin` plus
+`teams.5=sw_pose_relaxed` shows that pose's model. Players without such a pack see every
+mannequin standing normally. Don't put mannequins in teams of your own; an entity can
+only be in one.
+
 ### Base skins
 
 Put the base skins in `plugins/SkysongWardrobe/mannequin-skins/` as 64x64 PNG files.

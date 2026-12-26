@@ -52,6 +52,9 @@ public final class WardrobeMenuListener implements Listener {
         if (event.getClick().isKeyboardClick() || event.getAction() == InventoryAction.HOTBAR_SWAP) {
             return;
         }
+        if (menu.clickButton(event.getSlot())) {
+            return;
+        }
         ItemStack cursor = event.getCursor();
         if (!cursor.isEmpty()) {
             WardrobeMenu.Move move = menu.placeInto(event.getSlot(), cursor);

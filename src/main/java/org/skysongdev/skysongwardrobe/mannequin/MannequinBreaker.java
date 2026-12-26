@@ -29,15 +29,17 @@ public final class MannequinBreaker {
     private final WardrobeRepository wardrobes;
     private final MannequinAccess access;
     private final RenderQueue queue;
+    private final PoseBodies poses;
     private final Server server;
     private final Logger logger;
 
     public MannequinBreaker(MannequinRepository mannequins, WardrobeRepository wardrobes, MannequinAccess access,
-                            RenderQueue queue, Server server, Logger logger) {
+                            RenderQueue queue, PoseBodies poses, Server server, Logger logger) {
         this.mannequins = mannequins;
         this.wardrobes = wardrobes;
         this.access = access;
         this.queue = queue;
+        this.poses = poses;
         this.server = server;
         this.logger = logger;
     }
@@ -57,6 +59,8 @@ public final class MannequinBreaker {
         List<ItemStack> drops = new ArrayList<>();
         drops.add(mannequin.spawner());
         drops.addAll(wardrobes.load(mannequin.id()).items().values());
+        // Its pose team would otherwise keep the dead entity's id for good.
+        poses.setPose(mannequin.id(), Optional.empty());
         entity.remove();
         drops.forEach(item -> feet.getWorld().dropItemNaturally(feet, item));
         forget(mannequin);
