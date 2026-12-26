@@ -143,6 +143,11 @@ mannequin:
   in-use: "<prefix> <red>Someone else is dressing this mannequin right now."
   # Shown above the hotbar when a mannequin is punched without sneaking.
   break-hint: "<gray>Sneak and punch to pick this mannequin up."
+  # The pose buttons in a mannequin's menu. Placeholder: <pose>
+  pose:
+    current: "<yellow>Pose: <white><pose>"
+    previous: "<yellow>Previous pose"
+    next: "<yellow>Next pose"
 
 npc:
   not-found: "<prefix> <red>Select an NPC with /npc sel, look at one, or give its number."

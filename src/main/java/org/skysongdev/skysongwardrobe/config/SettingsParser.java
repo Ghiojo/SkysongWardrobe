@@ -41,7 +41,8 @@ public final class SettingsParser {
                 new MannequinSettings(
                         permissions(config, "mannequins.permissions", DEFAULT_MANNEQUIN_PERMISSION),
                         nonNegativeInt(config, "mannequins.max-per-player", DEFAULT_MANNEQUINS_PER_PLAYER),
-                        nonNegativeInt(config, "mannequins.max-per-chunk", DEFAULT_MANNEQUINS_PER_CHUNK)),
+                        nonNegativeInt(config, "mannequins.max-per-chunk", DEFAULT_MANNEQUINS_PER_CHUNK),
+                        poses(config)),
                 permissions(config, "npcs.permissions", DEFAULT_NPC_PERMISSION));
     }
 
@@ -63,6 +64,24 @@ public final class SettingsParser {
             return List.of(fallback);
         }
         return values;
+    }
+
+    /** The poses in file order; one with a bad id or no name is left out with a warning. */
+    private MannequinPoses poses(ConfigurationSection config) {
+        String path = "mannequins.poses.list";
+        String defaultName = config.getString("mannequins.poses.default-name", MannequinPoses.DEFAULT_NAME);
+        ConfigurationSection section = config.getConfigurationSection(path);
+        List<MannequinPoses.Pose> poses = new ArrayList<>();
+        for (String id : section == null ? List.<String>of() : section.getKeys(false)) {
+            if (!MannequinPoses.isValidId(id)) {
+                warnings.add(path + "." + id + " is left out: a pose id may only use a-z, 0-9 and _.");
+            } else if (!section.isString(id) || section.getString(id).isBlank()) {
+                warnings.add(path + "." + id + " is left out: it needs a name.");
+            } else {
+                poses.add(new MannequinPoses.Pose(id, section.getString(id)));
+            }
+        }
+        return new MannequinPoses(defaultName, poses);
     }
 
     private SkinVisibility visibility(ConfigurationSection config, String path) {

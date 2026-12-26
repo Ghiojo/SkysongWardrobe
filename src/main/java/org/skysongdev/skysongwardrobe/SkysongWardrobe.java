@@ -57,6 +57,9 @@ import org.skysongdev.skysongwardrobe.mannequin.MannequinSkinApplier;
 import org.skysongdev.skysongwardrobe.mannequin.OrphanMannequinListener;
 import org.skysongdev.skysongwardrobe.mannequin.OwnerAccess;
 import org.skysongdev.skysongwardrobe.mannequin.PaperMannequinBodies;
+import org.skysongdev.skysongwardrobe.mannequin.PoseBodies;
+import org.skysongdev.skysongwardrobe.mannequin.PoseButtons;
+import org.skysongdev.skysongwardrobe.mannequin.ScoreboardPoseBodies;
 import org.skysongdev.skysongwardrobe.mannequin.MannequinSpawnGuard;
 import org.skysongdev.skysongwardrobe.mannequin.PaperMannequinSpawner;
 import org.skysongdev.skysongwardrobe.npc.NpcArchive;
@@ -278,8 +281,11 @@ public class SkysongWardrobe extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new MannequinRenderTrigger(renderer), this);
         mannequinOpener = new MannequinOpener(mannequins, access, wardrobeOpener);
         getServer().getPluginManager().registerEvents(new MannequinInteractListener(mannequinMarker, mannequinOpener), this);
-        MannequinBreaker breaker = new MannequinBreaker(mannequins, mannequinWardrobes, access, renderQueue, getServer(),
-                getLogger());
+        PoseBodies poses = new ScoreboardPoseBodies(getServer());
+        wardrobeKinds.addon(WardrobeKind.MANNEQUIN, mannequin -> new PoseButtons(mannequin,
+                () -> configuration.settings().mannequins().poses(), poses, configuration::messages));
+        MannequinBreaker breaker = new MannequinBreaker(mannequins, mannequinWardrobes, access, renderQueue, poses,
+                getServer(), getLogger());
         getServer().getPluginManager().registerEvents(
                 new MannequinBreakListener(breaker, mannequinMarker, configuration::messages), this);
     }

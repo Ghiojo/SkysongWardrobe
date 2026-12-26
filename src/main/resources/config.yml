@@ -45,6 +45,25 @@ mannequins:
   max-per-player: 0
   # The most mannequins one chunk may hold. 0 means no limit.
   max-per-chunk: 15
+  # The poses the arrows in a mannequin's menu step through. A pose only changes how the
+  # mannequin looks for players whose resource pack has a model for it: the mannequin joins
+  # the scoreboard team sw_pose_<id>, which the pack matches on. See the README.
+  poses:
+    # What the menu calls a mannequin with no pose.
+    default-name: "Standing still"
+    # id: name, in menu order. An id may only use a-z, 0-9 and _. Leave the list empty
+    # (list: {}) to hide the pose buttons.
+    list:
+      relaxed: "Relaxed"
+      arms_out: "Arms out"
+      presenting: "Presenting"
+      wave_right: "Waving (right hand)"
+      wave_left: "Waving (left hand)"
+      stride: "Mid-stride"
+      cheer: "Arms raised"
+      confident: "Confident stance"
+      hands_back: "Hands behind back"
+      sitting: "Sitting"
 
 npcs:
   # Holding ANY one of these lets a player dress the Citizens NPCs they own with /sw npc.

@@ -48,6 +48,7 @@ public final class WardrobeMenu implements InventoryHolder {
     private final Inventory inventory;
     private boolean changed;
     private Consumer<Player> closeAction;
+    private MenuAddon addon;
 
     /** A player's wardrobe menu. */
     public WardrobeMenu(Wardrobe wardrobe, WardrobeLayout layout, ItemTagGateway tags) {
@@ -98,6 +99,21 @@ public final class WardrobeMenu implements InventoryHolder {
     /** What to run once the viewer closes this menu, such as reopening another plugin's menu. */
     public Optional<Consumer<Player>> closeAction() {
         return Optional.ofNullable(closeAction);
+    }
+
+    /** Adds a kind's own buttons to this menu and shows them. */
+    public void addon(MenuAddon addon) {
+        this.addon = addon;
+        draw();
+    }
+
+    /** Passes a click to the menu's own buttons; false when there is none at {@code position}. */
+    public boolean clickButton(int position) {
+        if (addon == null || !addon.click(position)) {
+            return false;
+        }
+        draw();
+        return true;
     }
 
     /** Whether any item went in or out since the menu opened. */
@@ -176,7 +192,8 @@ public final class WardrobeMenu implements InventoryHolder {
         ItemStack filler = filler();
         for (int position = 0; position < WardrobeLayout.SIZE; position++) {
             Optional<String> id = storedAt(position);
-            inventory.setItem(position, id.isPresent() ? wardrobe.item(id.get()).orElse(null) : filler);
+            Optional<ItemStack> button = addon == null ? Optional.empty() : addon.itemAt(position);
+            inventory.setItem(position, id.isPresent() ? wardrobe.item(id.get()).orElse(null) : button.orElse(filler));
         }
     }
 
