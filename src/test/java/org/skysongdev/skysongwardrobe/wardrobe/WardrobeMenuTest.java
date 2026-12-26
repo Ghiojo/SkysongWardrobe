@@ -51,6 +51,28 @@ class WardrobeMenuTest {
     }
 
     @Test
+    void aSlotKeepsItsClicksFromAButtonAtTheSamePosition() {
+        boolean[] clicked = {false};
+        menu.addon(new MenuAddon() {
+            @Override
+            public java.util.Optional<ItemStack> itemAt(int position) {
+                return java.util.Optional.of(new ItemStack(Material.PAPER));
+            }
+
+            @Override
+            public boolean click(int position) {
+                clicked[0] = true;
+                return true;
+            }
+        });
+
+        org.junit.jupiter.api.Assertions.assertFalse(menu.clickButton(COAT));
+        org.junit.jupiter.api.Assertions.assertFalse(clicked[0]);
+        assertNull(menu.getInventory().getItem(COAT));
+        org.junit.jupiter.api.Assertions.assertTrue(menu.clickButton(0));
+    }
+
+    @Test
     void everyPositionButTheSlotsIsFiller() {
         assertEquals(Material.GRAY_STAINED_GLASS_PANE, menu.getInventory().getItem(0).getType());
         assertNull(menu.getInventory().getItem(COAT));

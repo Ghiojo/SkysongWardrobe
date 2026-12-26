@@ -140,8 +140,9 @@ SkysongStats.
 
 ### Poses
 
-Under the equipment slots the menu shows the mannequin's current pose (position 43), with
-an arrow below it to the previous (52) and next (53) pose. The arrows use the item models
+Under the equipment slots, the bottom row of the menu shows the mannequin's current pose
+(position 52) between an arrow to the previous (51) and next (53) pose. Position 51 is not
+one of the reserved columns: a `wardrobe.yml` slot placed there replaces the left arrow. The arrows use the item models
 `skysong:gui/left_arrow` and `skysong:gui/right_arrow`, so your resource pack needs both.
 A click changes the pose at once. The poses and their names are `mannequins.poses` in
 `config.yml`; an empty `list: {}` hides the buttons. The button texts are

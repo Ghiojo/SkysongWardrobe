@@ -109,7 +109,8 @@ public final class WardrobeMenu implements InventoryHolder {
 
     /** Passes a click to the menu's own buttons; false when there is none at {@code position}. */
     public boolean clickButton(int position) {
-        if (addon == null || !addon.click(position)) {
+        // A slot drawn over a button keeps its clicks too.
+        if (addon == null || storedAt(position).isPresent() || !addon.click(position)) {
             return false;
         }
         draw();

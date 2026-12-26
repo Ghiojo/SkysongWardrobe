@@ -14,14 +14,17 @@ import java.util.UUID;
 import java.util.function.Supplier;
 
 /**
- * The pose buttons of one mannequin's menu, under its equipment slots: the current pose's name,
- * and below it an arrow to each side that steps to the previous or next pose at once. Hidden
- * while config.yml lists no poses.
+ * The pose buttons of one mannequin's menu, under its equipment slots: the current pose's name
+ * with an arrow on each side that steps to the previous or next pose at once. Hidden while
+ * config.yml lists no poses.
  */
 public final class PoseButtons implements MenuAddon {
-    /** The menu positions, all in the columns kept for mannequins. */
-    public static final int NAME = 43;
-    public static final int PREVIOUS = 52;
+    /**
+     * The menu positions, side by side in the bottom row. The left arrow sits one column outside
+     * the two kept for mannequins, so a wardrobe.yml slot placed there shows instead of it.
+     */
+    public static final int PREVIOUS = 51;
+    public static final int NAME = 52;
     public static final int NEXT = 53;
 
     private final UUID mannequin;
