@@ -19,6 +19,11 @@ import java.util.Optional;
  * @param regular the {@code wardrobe_layer} value, if any
  */
 public record ItemLayers(Optional<String> dyable, Color dye, Optional<String> regular) {
+    /** Whether the item has no layer to draw, such as plain armour. */
+    public boolean drawsNothing() {
+        return dyable.isEmpty() && regular.isEmpty();
+    }
+
     /** Reads every worn item's layers, in order. Main thread only. */
     public static List<ItemLayers> read(ItemTagGateway tags, List<ItemStack> worn) {
         return worn.stream()

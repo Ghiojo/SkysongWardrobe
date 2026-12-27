@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.skysongdev.skysongwardrobe.SkysongWardrobe;
+import org.skysongdev.skysongwardrobe.config.MannequinEquipment;
 import org.skysongdev.skysongwardrobe.items.FakeItemTags;
 import org.skysongdev.skysongwardrobe.items.MainThreadItemTags;
 import org.skysongdev.skysongwardrobe.render.ArmModel;
@@ -44,7 +45,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class MannequinRendererTest {
@@ -114,6 +117,18 @@ class MannequinRendererTest {
 
         assertEquals(1, tags.reads());
         assertTrue(queue.isWaiting(mannequin.id()));
+    }
+
+    @Test
+    void armorInTheEquipmentSlotsIsDrawnButHandsAreNot() {
+        Wardrobe wardrobe = wardrobes.load(mannequin.id());
+        wardrobe.put("coat", new ItemStack(Material.LEATHER_CHESTPLATE));
+        wardrobe.put(MannequinEquipment.HEAD.wardrobeId(), new ItemStack(Material.IRON_HELMET));
+        wardrobe.put(MannequinEquipment.MAIN_HAND.wardrobeId(), new ItemStack(Material.IRON_SWORD));
+
+        renderer.render(mannequin.id());
+
+        verify(layers).layers(argThat(worn -> worn.size() == 2));
     }
 
     @Test

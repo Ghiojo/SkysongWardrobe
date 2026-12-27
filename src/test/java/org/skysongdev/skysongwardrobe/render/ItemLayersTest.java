@@ -14,6 +14,8 @@ import org.skysongdev.skysongwardrobe.items.ItemTagGateway;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -54,5 +56,11 @@ class ItemLayersTest {
         ItemStack boots = new ItemStack(Material.LEATHER_BOOTS);
         boots.editMeta(LeatherArmorMeta.class, meta -> meta.setColor(LEATHER_DYE));
         return boots;
+    }
+
+    @Test
+    void anItemWithoutLayerTagsDrawsNothing() {
+        assertTrue(new ItemLayers(Optional.empty(), Color.RED, Optional.empty()).drawsNothing());
+        assertFalse(new ItemLayers(Optional.empty(), Color.WHITE, Optional.of("owner:hat")).drawsNothing());
     }
 }
