@@ -64,6 +64,7 @@ import org.skysongdev.skysongwardrobe.npc.NpcRepository;
 import org.skysongdev.skysongwardrobe.npc.NpcWardrobes;
 import org.skysongdev.skysongwardrobe.menu.MenuListener;
 import org.skysongdev.skysongwardrobe.prompt.DialogConfirmationPrompt;
+import org.skysongdev.skysongwardrobe.render.ArmorRenderTrigger;
 import org.skysongdev.skysongwardrobe.render.BaseSkins;
 import org.skysongdev.skysongwardrobe.render.ConfiguredSigner;
 import org.skysongdev.skysongwardrobe.render.HttpImageFetcher;
@@ -362,6 +363,8 @@ public class SkysongWardrobe extends JavaPlugin {
         SkinRenderer renderer = skinRenderer = new SkinRenderer(wardrobes, configuration, bases, characters,
                 new SkinRenderer.Parts(outfits, applier, tasks, getServer(), getLogger()));
         getServer().getPluginManager().registerEvents(new RenderTrigger(renderer, bases, applier), this);
+        getServer().getPluginManager().registerEvents(
+                new ArmorRenderTrigger(this, configuration::layout, outfits, renderer::render), this);
         getServer().getScheduler().runTaskTimerAsynchronously(this, renderQueue::runNext, QUEUE_PERIOD_TICKS, QUEUE_PERIOD_TICKS);
         return outfits;
     }

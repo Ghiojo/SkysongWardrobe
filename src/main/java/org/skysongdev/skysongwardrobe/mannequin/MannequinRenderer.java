@@ -21,8 +21,8 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 /**
- * Dresses a mannequin and renders its skin: equipment goes on at once, and the worn layers are
- * drawn over its preset base skin through the shared {@link OutfitRenderer}. Even a mannequin
+ * Dresses a mannequin and renders its skin: equipment goes on at once, and the layers of the
+ * worn items and of the armour in its equipment slots are drawn over its preset base skin through the shared {@link OutfitRenderer}. Even a mannequin
  * wearing nothing is rendered, since its plain base skin needs signing too.
  */
 public final class MannequinRenderer {
@@ -54,14 +54,15 @@ public final class MannequinRenderer {
             return;
         }
         Wardrobe wardrobe = wardrobes.load(id);
-        bodies.dress(id, equipment(wardrobe));
+        Map<EquipmentSlot, ItemStack> equipment = equipment(wardrobe);
+        bodies.dress(id, equipment);
         Optional<BufferedImage> base = configuration.mannequinSkins().image(mannequin.get().skin());
         if (base.isEmpty()) {
             logger.warning("Mannequin " + id + " wears the skin " + mannequin.get().skin()
                     + ", which is not in mannequin-skins/, so its outfit is not drawn.");
             return;
         }
-        List<ItemLayers> worn = outfits.read(wardrobe.worn(layout.get()));
+        List<ItemLayers> worn = outfits.read(wardrobe.worn(layout.get(), equipment));
         tasks.async(() -> {
             OutfitRenderer.Outcome outcome = outfits.render(id, WearerKind.MANNEQUIN, base.get(), mannequin.get().model(),
                     Optional.empty(), worn);

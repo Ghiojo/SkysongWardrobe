@@ -89,7 +89,9 @@ Wardrobe items are SkysongItems items with these tags:
 
 Items worn in the vanilla armour slots draw their layers too, without needing a
 `wardrobe_type`. The `armor` section of `wardrobe.yml` gives each armour slot a priority
-among the wardrobe slots, or turns it off.
+among the wardrobe slots, or turns it off. The skin is drawn again a second after the armour
+changes (equipping, taking off, breaking), so a whole set put on at once uploads once.
+Mannequins draw the armour in their equipment slots the same way.
 
 Layer tags hold `uuid:id`, so they survive name changes. Players see them as `name:id`.
 
