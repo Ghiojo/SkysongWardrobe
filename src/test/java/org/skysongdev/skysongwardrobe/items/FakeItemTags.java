@@ -58,8 +58,8 @@ public final class FakeItemTags implements ItemTagGateway {
     }
 
     @Override
-    public Color dyeColor(ItemStack item) {
-        return Color.WHITE;
+    public Optional<Color> dyeColor(ItemStack item) {
+        return Optional.empty();
     }
 
     @Override

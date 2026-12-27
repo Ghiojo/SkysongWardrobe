@@ -85,7 +85,11 @@ Wardrobe items are SkysongItems items with these tags:
 | `wardrobe_type` | Which wardrobe slots take the item, such as `coat`. Must match a slot's `accepts`. |
 | `wardrobe_layer` | The regular layer, written by `/sw apply ... regular`. |
 | `wardrobe_dyable_layer` | The dyed layer, written by `/sw apply ... dyed`. |
-| `dye_color` | The tint for the dyed layer, as a packed RGB number. |
+| `dye_color` | The tint for the dyed layer, as a packed RGB number. Dyed leather without it is tinted by its leather colour. |
+
+Items worn in the vanilla armour slots draw their layers too, without needing a
+`wardrobe_type`. The `armor` section of `wardrobe.yml` gives each armour slot a priority
+among the wardrobe slots, or turns it off.
 
 Layer tags hold `uuid:id`, so they survive name changes. Players see them as `name:id`.
 
@@ -280,7 +284,9 @@ Run `/sw reload` after editing any of these files.
   The `storage:` section is the exception to `/sw reload`: it is read only at start.
 - `wardrobe.yml`: the wardrobe and gallery menus. Each wardrobe slot has a `position`
   (0 to 53), the `wardrobe_type` values it `accepts`, and a `priority`; higher priorities
-  are drawn over lower ones. If the file has an error, the wardrobe stays closed and the
+  are drawn over lower ones. The `armor` section does the same for the head, chest, legs
+  and feet armour slots, sharing the same priority numbers; a `wardrobe.yml` without it
+  draws no armour. If the file has an error, the wardrobe stays closed and the
   error is logged until it is fixed.
 - `messages.yml`: every message, in MiniMessage format. The `hotbar` list names the
   sections or keys shown above the hotbar instead of in chat (by default the wardrobe,

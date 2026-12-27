@@ -44,7 +44,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class SkinRendererTest {
@@ -115,6 +117,15 @@ class SkinRendererTest {
 
         assertEquals(1, tags.reads());
         assertTrue(queue.isWaiting(player.getUniqueId()));
+    }
+
+    @Test
+    void wornArmorIsDrawnWithTheWardrobe() {
+        player.getInventory().setHelmet(new ItemStack(Material.IRON_HELMET));
+
+        renderer.render(player);
+
+        verify(layers).layers(argThat(worn -> worn.size() == 2));
     }
 
     @Test
