@@ -26,6 +26,26 @@ slots:
     accepts: [boots]
     priority: 10
 
+# Items worn in the vanilla armour slots draw their wardrobe_layer and wardrobe_dyable_layer
+# too; they need no wardrobe_type. Each armour slot needs:
+#   enabled:  false to stop that slot drawing layers
+#   priority: the order its item's layers are drawn in, sharing the numbers of the slots above
+#             (higher is drawn over lower), different from every slot and armour slot
+# Leave the section out to draw no armour.
+armor:
+  head:
+    enabled: true
+    priority: 40
+  chest:
+    enabled: true
+    priority: 25
+  legs:
+    enabled: true
+    priority: 15
+  feet:
+    enabled: true
+    priority: 5
+
 # The /sw gallery menu: entries fill rows 1 to 5, the bottom row holds the page arrows.
 # <player> in the title is the gallery's owner.
 gallery:

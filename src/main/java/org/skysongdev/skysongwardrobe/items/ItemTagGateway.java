@@ -20,8 +20,8 @@ public interface ItemTagGateway {
     /** The item's {@code wardrobe_type}, lowercased. */
     Optional<String> type(ItemStack item);
 
-    /** The item's {@code dye_color}, or white (no tint) when it has none. */
-    Color dyeColor(ItemStack item);
+    /** The item's {@code dye_color}; empty when it has none. */
+    Optional<Color> dyeColor(ItemStack item);
 
     /** The item's {@code mannequin_skin}, lowercased; present only on mannequin spawners. */
     Optional<String> mannequinSkin(ItemStack item);

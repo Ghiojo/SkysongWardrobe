@@ -16,7 +16,7 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 /**
- * Draws a player's outfit onto their base skin: the base skin of the character they are playing
+ * Draws a player's outfit, and the layers of the armour they wear, onto their base skin: the base skin of the character they are playing
  * when it has one, else their own skin. The wardrobe, its items' tags, the character and the
  * current texture are read on the main thread; the base download and the {@link OutfitRenderer}
  * run off it. An outfit signed before is applied from the cache, a new one is queued for
@@ -59,7 +59,7 @@ public final class SkinRenderer {
         UUID owner = player.getUniqueId();
         Optional<SignedTexture> current = PlayerSkins.current(player);
         Optional<ProfileBaseSkin> chosen = characters.select(player).baseSkin();
-        List<ItemLayers> worn = outfits.read(wardrobes.load(owner).worn(layout.get()));
+        List<ItemLayers> worn = outfits.read(wardrobes.load(owner).worn(layout.get(), ArmorItems.of(player)));
         tasks.async(() -> render(owner, current, chosen, worn));
     }
 

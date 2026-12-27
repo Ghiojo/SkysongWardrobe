@@ -1,9 +1,13 @@
 package org.skysongdev.skysongwardrobe.wardrobe;
 
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.skysongdev.skysongwardrobe.config.ArmorLayer;
 import org.skysongdev.skysongwardrobe.config.SlotDefinition;
 import org.skysongdev.skysongwardrobe.config.WardrobeLayout;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -48,10 +52,31 @@ public final class Wardrobe {
 
     /** The items in the layout's slots, lowest priority first: the order their layers are drawn in. */
     public synchronized List<ItemStack> worn(WardrobeLayout layout) {
-        return layout.slots().stream()
-                .map(SlotDefinition::id)
-                .filter(items::containsKey)
-                .map(slot -> items.get(slot).clone())
-                .toList();
+        return worn(layout, Map.of());
+    }
+
+    /**
+     * The items in the layout's slots and the {@code armor} worn in its armour slots, lowest
+     * priority first: the order their layers are drawn in. Armour in a slot the layout doesn't
+     * list is left out.
+     */
+    public synchronized List<ItemStack> worn(WardrobeLayout layout, Map<EquipmentSlot, ItemStack> armor) {
+        List<Drawn> drawn = new ArrayList<>();
+        for (SlotDefinition slot : layout.slots()) {
+            ItemStack item = items.get(slot.id());
+            if (item != null) {
+                drawn.add(new Drawn(slot.priority(), item.clone()));
+            }
+        }
+        for (ArmorLayer layer : layout.armor()) {
+            ItemStack item = armor.get(layer.slot());
+            if (item != null && !item.isEmpty()) {
+                drawn.add(new Drawn(layer.priority(), item.clone()));
+            }
+        }
+        return drawn.stream().sorted(Comparator.comparingInt(Drawn::priority)).map(Drawn::item).toList();
+    }
+
+    private record Drawn(int priority, ItemStack item) {
     }
 }

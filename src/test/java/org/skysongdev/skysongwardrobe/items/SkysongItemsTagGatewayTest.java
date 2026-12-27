@@ -62,15 +62,15 @@ class SkysongItemsTagGatewayTest {
     }
 
     @Test
-    void dyeColorIsPackedRgbAndDefaultsToWhite() {
-        assertEquals(Color.WHITE, gateway.dyeColor(item));
+    void dyeColorIsPackedRgbAndEmptyWithoutTag() {
+        assertEquals(Optional.empty(), gateway.dyeColor(item));
 
         when(tags.getInt(item, "dye_color")).thenReturn(OptionalInt.of(0x3366CC));
-        assertEquals(Color.fromRGB(0x33, 0x66, 0xCC), gateway.dyeColor(item));
+        assertEquals(Optional.of(Color.fromRGB(0x33, 0x66, 0xCC)), gateway.dyeColor(item));
 
         // An ARGB-style value keeps only its RGB bits.
         when(tags.getInt(item, "dye_color")).thenReturn(OptionalInt.of(0xFF3366CC));
-        assertEquals(Color.fromRGB(0x33, 0x66, 0xCC), gateway.dyeColor(item));
+        assertEquals(Optional.of(Color.fromRGB(0x33, 0x66, 0xCC)), gateway.dyeColor(item));
     }
 
     @Test

@@ -3,6 +3,7 @@ package org.skysongdev.skysongwardrobe.config;
 import org.bukkit.Material;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.EquipmentSlot;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -10,6 +11,7 @@ import org.mockbukkit.mockbukkit.MockBukkit;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -87,6 +89,48 @@ class LayoutParserTest {
                   coat: {position: 10, accepts: [coat], priority: 30}
                   cape: {position: 11, accepts: [cape], priority: 30}
                 """, "slots.cape and slots.coat share priority 30, so their draw order is undefined.");
+    }
+
+    @Test
+    void readsArmorLayersLowestPriorityFirstAndSkipsDisabledOnes() {
+        WardrobeLayout layout = parse("""
+                slots:
+                  coat: {position: 10, accepts: [coat], priority: 30}
+                armor:
+                  head: {priority: 40}
+                  feet: {enabled: true, priority: 5}
+                  legs: {enabled: false, priority: 30}
+                """).orElseThrow();
+
+        assertEquals(List.of(new ArmorLayer(EquipmentSlot.FEET, 5), new ArmorLayer(EquipmentSlot.HEAD, 40)),
+                layout.armor());
+        assertEquals(Set.of(EquipmentSlot.FEET, EquipmentSlot.HEAD), layout.armorSlots());
+    }
+
+    @Test
+    void noArmorSectionDrawsNoArmor() {
+        WardrobeLayout layout = parse("slots:\n  coat: {position: 10, accepts: [coat], priority: 1}\n").orElseThrow();
+
+        assertTrue(layout.armor().isEmpty());
+    }
+
+    @Test
+    void refusesArmorSharingASlotPriority() {
+        assertRefused("""
+                slots:
+                  coat: {position: 10, accepts: [coat], priority: 30}
+                armor:
+                  chest: {priority: 30}
+                """, "armor.chest and slots.coat share priority 30, so their draw order is undefined.");
+    }
+
+    @Test
+    void refusesUnknownArmorSlotsAndMissingPriority() {
+        String slots = "slots:\n  coat: {position: 10, accepts: [coat], priority: 30}\n";
+        assertRefused(slots + "armor:\n  hands: {priority: 1}\n",
+                "armor.hands is not an armour slot; use head, chest, legs or feet.");
+        assertRefused(slots + "armor:\n  head: {enabled: true}\n", "armor.head.priority must be a whole number.");
+        assertRefused(slots + "armor:\n  head: 3\n", "armor.head is not a section.");
     }
 
     @Test

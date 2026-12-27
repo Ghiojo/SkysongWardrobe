@@ -45,10 +45,10 @@ public final class SkysongItemsTagGateway implements ItemTagGateway {
     }
 
     @Override
-    public Color dyeColor(ItemStack item) {
+    public Optional<Color> dyeColor(ItemStack item) {
         OptionalInt rgb = api.tags().getInt(item, WardrobeTags.DYE_COLOR);
         // Bits above the 24 RGB bits mean nothing to a tint, and Color.fromRGB refuses them.
-        return rgb.isPresent() ? Color.fromRGB(rgb.getAsInt() & RGB_MASK) : Color.WHITE;
+        return rgb.isPresent() ? Optional.of(Color.fromRGB(rgb.getAsInt() & RGB_MASK)) : Optional.empty();
     }
 
     @Override
