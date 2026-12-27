@@ -2,6 +2,7 @@ package org.skysongdev.skysongwardrobe.npc;
 
 import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +39,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.logging.Logger;
@@ -47,7 +49,9 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 class NpcRendererTest {
@@ -101,6 +105,15 @@ class NpcRendererTest {
     @AfterEach
     void tearDown() {
         MockBukkit.unmock();
+    }
+
+    @Test
+    void theNpcsArmorIsDrawnWithItsWardrobe() {
+        skins.armor.put(NPC, Map.of(EquipmentSlot.HEAD, new ItemStack(Material.IRON_HELMET)));
+
+        renderer.render(NPC, null);
+
+        verify(layers).layers(argThat(worn -> worn.size() == 2));
     }
 
     @Test
