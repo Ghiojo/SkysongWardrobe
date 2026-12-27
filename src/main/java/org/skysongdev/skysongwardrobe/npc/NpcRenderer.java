@@ -18,7 +18,7 @@ import java.util.UUID;
 import java.util.logging.Logger;
 
 /**
- * Draws an NPC's outfit onto its base skin through the shared {@link OutfitRenderer}. The NPC's
+ * Draws an NPC's outfit, and the layers of the armour it wears, onto its base skin through the shared {@link OutfitRenderer}. The NPC's
  * skin and its items' tags are read on the main thread, the base download and render off it.
  * An empty wardrobe puts the base skin back. Whoever closed the menu hears if the render waits
  * for MineSkin, or if the NPC has no skin to draw on.
@@ -58,7 +58,7 @@ public final class NpcRenderer {
             return;
         }
         Optional<SignedTexture> current = skins.current(npc);
-        List<ItemLayers> worn = outfits.read(wardrobes.load(npc).worn(layout.get()));
+        List<ItemLayers> worn = outfits.read(wardrobes.load(npc).worn(layout.get(), skins.armor(npc)));
         tasks.async(() -> render(npc, editor, current, worn));
     }
 

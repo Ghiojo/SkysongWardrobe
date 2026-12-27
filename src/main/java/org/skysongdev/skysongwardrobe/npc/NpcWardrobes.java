@@ -79,6 +79,9 @@ public final class NpcWardrobes {
         shared.kinds().register(WardrobeKind.NPC, wardrobes,
                 (npc, editor) -> plugin.getServer().getPluginManager().callEvent(new NpcUpdateEvent(npc, editor)));
         plugin.getServer().getPluginManager().registerEvents(new NpcRenderTrigger(renderer), plugin);
+        plugin.getServer().getScheduler().runTaskTimer(plugin, new NpcArmorWatcher(skins, shared.configuration()::layout,
+                shared.outfits(), npc -> renderer.render(npc, null)), NpcArmorWatcher.PERIOD_TICKS,
+                NpcArmorWatcher.PERIOD_TICKS);
         NpcAccess access = NpcAccess.standard(() -> shared.configuration().settings().npcPermissions());
         shared.kinds().register(WardrobeKind.REMOVED_NPC, archive.wardrobes(), (entry, editor) -> discardIfEmpty(archive,
                 entry, plugin));

@@ -2,9 +2,13 @@ package org.skysongdev.skysongwardrobe.citizens;
 
 import net.citizensnpcs.api.npc.NPC;
 import net.citizensnpcs.api.npc.NPCRegistry;
+import net.citizensnpcs.api.trait.trait.Equipment;
 import net.citizensnpcs.api.trait.trait.MobType;
 import net.citizensnpcs.trait.SkinTrait;
+import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +18,8 @@ import org.mockbukkit.mockbukkit.entity.PlayerMock;
 import org.skysongdev.skysongwardrobe.render.PlayerSkins;
 import org.skysongdev.skysongwardrobe.render.SignedTexture;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -61,6 +67,35 @@ class CitizensNpcSkinsTest {
         when(type.getType()).thenReturn(EntityType.ZOMBIE);
 
         assertFalse(skins.isDressable(ID));
+    }
+
+    @Test
+    void armorComesFromTheEquipmentTraitWithoutHands() {
+        Equipment equipment = mock(Equipment.class);
+        when(npc.getTraitNullable(Equipment.class)).thenReturn(equipment);
+        when(equipment.get(Equipment.EquipmentSlot.HELMET)).thenReturn(new ItemStack(Material.IRON_HELMET));
+        when(equipment.get(Equipment.EquipmentSlot.BOOTS)).thenReturn(ItemStack.empty());
+        when(equipment.get(Equipment.EquipmentSlot.HAND)).thenReturn(new ItemStack(Material.IRON_SWORD));
+
+        Map<EquipmentSlot, ItemStack> armor = skins.armor(ID);
+
+        assertEquals(Map.of(EquipmentSlot.HEAD, new ItemStack(Material.IRON_HELMET)), armor);
+        assertTrue(skins.armor(UUID.randomUUID()).isEmpty());
+    }
+
+    @Test
+    void onlySpawnedPlayerNpcsAreListed() {
+        NPC despawned = mock(NPC.class);
+        NPC zombie = mock(NPC.class);
+        MobType zombieType = mock(MobType.class);
+        when(npc.isSpawned()).thenReturn(true);
+        when(npc.getUniqueId()).thenReturn(ID);
+        when(zombie.isSpawned()).thenReturn(true);
+        when(zombie.getOrAddTrait(MobType.class)).thenReturn(zombieType);
+        when(zombieType.getType()).thenReturn(EntityType.ZOMBIE);
+        when(registry.spliterator()).thenAnswer(call -> List.of(npc, despawned, zombie).spliterator());
+
+        assertEquals(List.of(ID), skins.spawned());
     }
 
     @Test
